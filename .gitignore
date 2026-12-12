@@ -69,16 +69,8 @@ pnpm-debug.log*
 # ---------- 5. MODEL WEIGHTS & ML CACHES (large binaries) --------------------
 # weapon.pt, fire_smoke.pt, shoplifting.pt, yolov8n.pt, yolov8s-worldv2.pt, ...
 # Remove a line below (or use Git LFS) if you DO want specific weights in the repo.
-*.pt
-*.pth
-*.onnx
-*.engine
 *.mlmodel
 *.mlpackage/
-*.weights
-*.safetensors
-*.ckpt
-*.h5
 .insightface/
 .cache/
 .torch/
