@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-06-14T15:40:58",
+  "timestamp_unix": 1781431858,
+  "cam_id": "multi-1781431668791-18vy15",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 3200,
+  "face_size": "close-up",
+  "face_description": "The person in the image appears to be a male with light brown skin and dark brown hair. He is wearing a blue collared shirt.",
+  "bbox": [
+    286,
+    151,
+    473,
+    338
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_Unknown_1781431858_full.jpg",
+  "face_crop_path": "multi-1781431668791-18vy15_Unknown_1781431858_face.jpg",
+  "evidence_hash": "d3982e7d2844fd9c"
+}

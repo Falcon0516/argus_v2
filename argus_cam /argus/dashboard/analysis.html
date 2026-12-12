@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Argus Camera Analysis</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #18181b;
+            --border: #27272a;
+            --text: #fafafa;
+            --text-dim: #a1a1aa;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --glow: rgba(59, 130, 246, 0.5);
+            --nvidia-green: #76B900;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navigation Bar */
+        header {
+            padding: 15px 30px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .title-group { display: flex; align-items: center; gap: 15px; }
+        .logo {
+            width: 40px; height: 40px; background: var(--nvidia-green);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 15px rgba(118, 185, 0, 0.3);
+        }
+        h1 { font-size: 1.3rem; font-weight: 600; }
+        .subtitle { color: var(--text-dim); font-size: 0.85rem; }
+
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+        .nav-btn {
+            background: rgba(255,255,255,0.05); color: var(--text);
+            border: 1px solid var(--border); padding: 8px 16px;
+            border-radius: 6px; text-decoration: none; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 8px; transition: all 0.2s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); border-color: var(--text-dim); }
+        .nav-btn.active { border-color: var(--nvidia-green); background: rgba(118, 185, 0, 0.1); color: var(--nvidia-green); }
+        
+        .cam-selector {
+            background: #000; color: white; border: 1px solid var(--border);
+            padding: 8px 12px; border-radius: 6px; font-size: 0.9rem;
+            outline: none; cursor: pointer; min-width: 150px;
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Left side - Video & Timeline */
+        .left-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 600px;
+        }
+
+        .video-container {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .video-container img {
+            width: 100%; height: 100%; object-fit: contain;
+        }
+        
+        .vid-overlay {
+            position: absolute; top: 10px; left: 10px; right: 10px;
+            display: flex; justify-content: space-between; z-index: 10;
+        }
+        .cam-badge {
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+            padding: 4px 10px; border-radius: 4px; font-size: 0.8rem;
+            font-weight: 600; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .timeline-panel {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 12px 15px; border-bottom: 1px solid var(--border);
+            font-weight: 600; display: flex; align-items: center; gap: 8px;
+            background: rgba(0,0,0,0.2); font-size: 0.95rem;
+        }
+        .timeline-content {
+            padding: 15px; overflow-y: auto; flex: 1;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .timeline-item {
+            padding: 10px; background: rgba(0,0,0,0.3); border-left: 3px solid var(--text-dim);
+            border-radius: 4px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px;
+        }
+        .timeline-item.danger { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+        .timeline-item.warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.1); }
+        .tl-time { font-size: 0.75rem; color: var(--text-dim); }
+
+        /* Right side - 4 Analysis Nodes */
+        .right-col {
+            flex: 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .node-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .node-panel:hover {
+            border-color: rgba(255,255,255,0.2);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .node-header {
+            padding: 12px 15px; border-bottom: 1px solid var(--border);
+            font-weight: 600; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.2);
+        }
+        .node-title { display: flex; align-items: center; gap: 8px; color: var(--text); }
+        .node-status { font-size: 0.75rem; color: var(--text-dim); }
+        
+        .node-content {
+            padding: 15px; overflow-y: auto; flex: 1;
+            font-size: 0.9rem; line-height: 1.5; color: var(--text-dim);
+        }
+
+        /* Node Specifics */
+        .highlight { color: #fff; font-weight: 500; }
+        
+        .metric-row { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
+        .metric-label { font-size: 0.85rem; color: var(--text-dim); }
+        .metric-value { font-size: 1.1rem; font-weight: 600; color: #fff; }
+        
+        .progress-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+        .progress-bar { height: 100%; background: var(--nvidia-green); width: 0%; transition: width 0.5s ease; }
+        .progress-bar.danger { background: var(--danger); }
+        .progress-bar.warning { background: var(--warning); }
+
+        .tag {
+            display: inline-block; padding: 3px 8px; background: rgba(255,255,255,0.1);
+            border-radius: 4px; margin: 0 4px 4px 0; font-size: 0.8rem;
+        }
+        .tag.plate { background: rgba(118, 185, 0, 0.2); color: var(--nvidia-green); border: 1px solid var(--nvidia-green); font-family: monospace; }
+        
+        .vlm-text { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); }
+
+        .threat-badge {
+            font-size: 1.5rem; font-weight: 700; text-align: center; padding: 15px;
+            border-radius: 8px; margin-top: 10px; border: 1px solid var(--border);
+            background: rgba(0,0,0,0.2); transition: all 0.3s;
+        }
+        .threat-badge.critical { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: var(--danger); text-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        .threat-badge.high { background: rgba(245, 158, 11, 0.2); border-color: var(--warning); color: var(--warning); }
+        .threat-badge.safe { background: rgba(16, 185, 129, 0.1); border-color: var(--success); color: var(--success); }
+
+        .pulse { animation: pulse 1s infinite alternate; }
+        @keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title-group">
+            <div class="logo"><i data-lucide="microscope" color="white"></i></div>
+            <div>
+                <h1>Deep Analysis</h1>
+                <div class="subtitle">Multi-Model Node Inspection</div>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <select class="cam-selector" id="cam-selector">
+                <option value="">Waiting for cameras...</option>
+            </select>
+            <a href="javascript:window.open('http://'+window.location.hostname+':8000/multi', '_blank')" class="nav-btn"><i data-lucide="video" style="width:16px;height:16px;"></i> Live Feeds</a>
+            <a href="/" class="nav-btn"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i> Home</a>
+            <a href="/presentation" class="nav-btn"><i data-lucide="git-merge" style="width:16px;height:16px;"></i> Pipeline</a>
+            <a href="/plates" class="nav-btn"><i data-lucide="car" style="width:16px;height:16px;"></i> Plates</a>
+            <a href="/faces" class="nav-btn"><i data-lucide="users" style="width:16px;height:16px;"></i> Faces</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left: Video & Timeline -->
+        <div class="left-col">
+            <div class="video-container">
+                <div class="vid-overlay">
+                    <div class="cam-badge" id="vid-cam-id">CAM: --</div>
+                    <div class="cam-badge" id="vid-time" style="font-family:monospace;">--:--:--</div>
+                </div>
+                <img id="main-video" src="" onerror="this.style.display='none'">
+            </div>
+            
+            <div class="timeline-panel">
+                <div class="panel-header"><i data-lucide="clock" style="width:16px;height:16px;"></i> Event Timeline</div>
+                <div class="timeline-content" id="timeline">
+                    <div style="color:var(--text-dim); text-align:center; padding:20px;">Waiting for events...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: 4 Nodes -->
+        <div class="right-col">
+            
+            <!-- VLM -->
+            <div class="node-panel">
+                <div class="node-header">
+                    <div class="node-title"><i data-lucide="brain" style="color:var(--primary)"></i> VLM Agent</div>
+                    <div class="node-status pulse" id="vlm-status">Processing</div>
+                </div>
+                <div class="node-content">
+                    <div class="metric-label" style="margin-bottom:8px;">Latest Scene Description:</div>
+                    <div class="vlm-text" id="vlm-desc">Awaiting frame analysis...</div>
+                </div>
+            </div>
+
+            <!-- YOLO/LPR -->
+            <div class="node-panel">
+                <div class="node-header">
+                    <div class="node-title"><i data-lucide="scan-line" style="color:var(--nvidia-green)"></i> YOLO & LPR</div>
+                    <div class="node-status pulse" id="yolo-status">Processing</div>
+                </div>
+                <div class="node-content">
+                    <div class="metric-row">
+                        <span class="metric-label">Objects Detected</span>
+                        <span class="metric-value" id="yolo-count">0</span>
+                    </div>
+                    <div id="yolo-tags" style="margin-bottom:15px; min-height: 30px;"></div>
+                    
+                    <div class="metric-row" style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+                        <span class="metric-label">License Plates</span>
+                        <span class="metric-value" id="plate-count">0</span>
+                    </div>
+                    <div id="plate-tags" style="min-height: 30px;"></div>
+                </div>
+            </div>
+
+            <!-- Face ID -->
+            <div class="node-panel">
+                <div class="node-header">
+                    <div class="node-title"><i data-lucide="user-check" style="color:#8b5cf6"></i> Face ID</div>
+                    <div class="node-status pulse" id="face-status">Processing</div>
+                </div>
+                <div class="node-content">
+                    <div class="metric-row">
+                        <span class="metric-label">Faces Detected</span>
+                        <span class="metric-value" id="face-count">0</span>
+                    </div>
+                    <div style="padding:20px; text-align:center; color:var(--text-dim); background:rgba(0,0,0,0.2); border-radius:8px; border:1px dashed var(--border);">
+                        Face crop thumbnails will appear here when detected.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Threat -->
+            <div class="node-panel">
+                <div class="node-header">
+                    <div class="node-title"><i data-lucide="alert-triangle" style="color:var(--danger)"></i> Threat Assessment</div>
+                    <div class="node-status pulse" id="threat-status">Processing</div>
+                </div>
+                <div class="node-content">
+                    <div style="margin-bottom: 15px;">
+                        <div class="metric-row" style="margin-bottom:2px;">
+                            <span class="metric-label">Violence Score</span>
+                            <span class="metric-value" id="viol-score">0%</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar" id="viol-bar"></div></div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <div class="metric-row" style="margin-bottom:2px;">
+                            <span class="metric-label">Mob / Crowd Density</span>
+                            <span class="metric-value" id="mob-score">0% (<span id="crowd-count">0</span> ppl)</span>
+                        </div>
+                        <div class="progress-bg"><div class="progress-bar" id="mob-bar"></div></div>
+                    </div>
+                    
+                    <div class="threat-badge safe" id="threat-level">SAFE</div>
+                    <div id="threat-reason" style="font-size:0.8rem; text-align:center; margin-top:8px; color:var(--text-dim);">Normal scene</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+        
+        let ws;
+        let currentCam = "";
+        const cameraUrls = {};
+        const timelineEvents = [];
+
+        // DOM Elements
+        const camSelector = document.getElementById('cam-selector');
+        const mainVideo = document.getElementById('main-video');
+        const timeline = document.getElementById('timeline');
+        
+        // Update Time
+        setInterval(() => {
+            document.getElementById('vid-time').textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+        }, 1000);
+
+        function connectWS() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/presentation`);
+            
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'config') {
+                    handleConfig(msg.cameras);
+                } else if (msg.type === 'agent_state') {
+                    if (currentCam === "" || currentCam === msg.data.cam_id) {
+                        if (currentCam === "") switchCamera(msg.data.cam_id);
+                        handleAgentState(msg.data);
+                    }
+                }
+            };
+            
+            ws.onclose = () => setTimeout(connectWS, 2000);
+        }
+
+        function handleConfig(cameras) {
+            camSelector.innerHTML = '';
+            cameras.forEach(c => {
+                cameraUrls[c.cam_id] = c.rtsp_url;
+                const opt = document.createElement('option');
+                opt.value = c.cam_id;
+                opt.textContent = `Camera: ${c.cam_id.toUpperCase()}`;
+                camSelector.appendChild(opt);
+            });
+            if (cameras.length > 0 && currentCam === "") {
+                switchCamera(cameras[0].cam_id);
+            }
+        }
+        
+        camSelector.addEventListener('change', (e) => switchCamera(e.target.value));
+
+        function switchCamera(camId) {
+            currentCam = camId;
+            camSelector.value = camId;
+            document.getElementById('vid-cam-id').textContent = `CAM: ${camId.toUpperCase()}`;
+            
+            const url = cameraUrls[camId];
+            if (url && !url.startsWith('rtsp://')) {
+                mainVideo.src = url;
+                mainVideo.style.display = 'block';
+            }
+            timelineEvents.length = 0;
+            updateTimeline();
+            
+            // Flash statuses
+            document.querySelectorAll('.node-status').forEach(el => {
+                el.classList.add('pulse');
+                el.textContent = "Processing";
+            });
+        }
+
+        function handleAgentState(state) {
+            // Update Video if needed
+            if (state.frame_b64 && (!cameraUrls[state.cam_id] || cameraUrls[state.cam_id].startsWith('rtsp://'))) {
+                mainVideo.src = `data:image/jpeg;base64,${state.frame_b64}`;
+                mainVideo.style.display = 'block';
+            }
+
+            // Flash Statuses
+            document.querySelectorAll('.node-status').forEach(el => {
+                el.classList.remove('pulse');
+                el.textContent = "Updated";
+                setTimeout(() => { el.classList.add('pulse'); el.textContent = "Processing"; }, 1500);
+            });
+
+            // VLM
+            document.getElementById('vlm-desc').innerHTML = state.vlm_description || "<i>No description</i>";
+
+            // YOLO
+            const yData = state.yolo_data || {count:0, detections:[], plates:[]};
+            document.getElementById('yolo-count').textContent = yData.count;
+            const yTags = document.getElementById('yolo-tags');
+            yTags.innerHTML = yData.detections.map(d => `<span class="tag">${d.class_name}</span>`).join('');
+            
+            document.getElementById('plate-count').textContent = yData.plates.length;
+            const pTags = document.getElementById('plate-tags');
+            pTags.innerHTML = yData.plates.map(p => `<span class="tag plate">${p}</span>`).join('');
+
+            // Face
+            const fData = state.face_data || {count:0};
+            document.getElementById('face-count').textContent = fData.count;
+
+            // Threat
+            const viol = state.violence_score || 0;
+            const mob = state.mob_score || 0;
+            
+            document.getElementById('viol-score').textContent = `${(viol*100).toFixed(0)}%`;
+            const vBar = document.getElementById('viol-bar');
+            vBar.style.width = `${viol*100}%`;
+            vBar.className = `progress-bar ${viol > 0.7 ? 'danger' : viol > 0.4 ? 'warning' : ''}`;
+            
+            document.getElementById('mob-score').textContent = `${(mob*100).toFixed(0)}%`;
+            document.getElementById('crowd-count').textContent = state.crowd_count || 0;
+            const mBar = document.getElementById('mob-bar');
+            mBar.style.width = `${mob*100}%`;
+            mBar.className = `progress-bar ${mob > 0.8 ? 'danger' : mob > 0.5 ? 'warning' : ''}`;
+
+            const tLevel = state.threat_level || 'none';
+            const tBadge = document.getElementById('threat-level');
+            tBadge.textContent = tLevel.toUpperCase();
+            tBadge.className = `threat-badge ${tLevel === 'critical' ? 'critical' : tLevel === 'high' ? 'high' : 'safe'}`;
+            
+            document.getElementById('threat-reason').textContent = (state.reasons && state.reasons.length > 0) ? state.reasons[0] : "Normal scene";
+
+            // Timeline
+            if (tLevel !== 'none' || yData.plates.length > 0) {
+                addToTimeline(state);
+            }
+        }
+
+        function addToTimeline(state) {
+            const timeStr = new Date().toLocaleTimeString();
+            let msg = "";
+            let cls = "";
+            
+            if (state.threat_level === 'critical' || state.threat_level === 'high') {
+                msg = `Threat Alert: ${state.reasons[0]}`;
+                cls = "danger";
+            } else if (state.threat_level === 'medium') {
+                msg = `Activity: ${state.reasons[0]}`;
+                cls = "warning";
+            } else if (state.yolo_data && state.yolo_data.plates.length > 0) {
+                msg = `Plate Detected: ${state.yolo_data.plates.join(', ')}`;
+            }
+
+            if (msg) {
+                timelineEvents.unshift({time: timeStr, msg, cls});
+                if (timelineEvents.length > 20) timelineEvents.pop();
+                updateTimeline();
+            }
+        }
+
+        function updateTimeline() {
+            if (timelineEvents.length === 0) {
+                timeline.innerHTML = '<div style="color:var(--text-dim); text-align:center; padding:20px;">Waiting for events...</div>';
+                return;
+            }
+            timeline.innerHTML = timelineEvents.map(e => `
+                <div class="timeline-item ${e.cls}">
+                    <span class="tl-time">${e.time}</span>
+                    <span>${e.msg}</span>
+                </div>
+            `).join('');
+        }
+
+        connectWS();
+    </script>
+</body>
+</html>

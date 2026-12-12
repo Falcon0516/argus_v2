@@ -1,0 +1,13 @@
+# Requirements for Windows Inference Workers
+# pip install -r requirements_workers.txt
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0.0
+pillow>=10.0.0
+opencv-python>=4.10.0
+ultralytics>=8.2.0    # For YOLOv8 object detection
+insightface>=0.7.3    # For Face recognition/detection
+onnxruntime>=1.18.0   # For InsightFace CPU/GPU
+numpy<2.0.0           # Compatibility for older ML packages
+easyocr>=1.7.1        # For License Plate Recognition
+torch                 # For ML models (use proper index url for Windows CUDA)

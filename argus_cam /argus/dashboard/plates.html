@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Argus License Plate Evidence</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: #18181b;
+            --surface-hover: #27272a;
+            --border: #3f3f46;
+            --text: #fafafa;
+            --text-dim: #a1a1aa;
+            --primary: #3b82f6;
+            --nvidia-green: #76B900;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+
+        /* Nav */
+        header {
+            padding: 15px 30px; background: var(--surface); border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 100;
+        }
+        .title-group { display: flex; align-items: center; gap: 15px; }
+        .logo {
+            width: 40px; height: 40px; background: var(--nvidia-green); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        h1 { font-size: 1.3rem; font-weight: 600; }
+        .subtitle { color: var(--text-dim); font-size: 0.85rem; }
+
+        .nav-links { display: flex; gap: 15px; align-items: center; }
+        .nav-btn {
+            background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border);
+            padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 8px; transition: all 0.2s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); border-color: var(--text-dim); }
+        .nav-btn.active { border-color: var(--nvidia-green); background: rgba(118, 185, 0, 0.1); color: var(--nvidia-green); }
+
+        main { padding: 30px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; display: flex; flex-direction: column; gap: 20px;}
+
+        /* Stats Bar */
+        .stats-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            padding: 20px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .stat-label { color: var(--text-dim); font-size: 0.9rem; font-weight: 500; display: flex; align-items: center; gap: 8px;}
+        .stat-val { font-size: 2rem; font-weight: 700; color: #fff; }
+        .stat-sub { font-size: 0.8rem; color: var(--nvidia-green); }
+
+        /* Filter Bar */
+        .filter-bar {
+            display: flex; gap: 15px; background: var(--surface); padding: 15px;
+            border-radius: 12px; border: 1px solid var(--border); align-items: center;
+        }
+        .search-box {
+            flex: 1; position: relative; display: flex; align-items: center;
+        }
+        .search-box i { position: absolute; left: 12px; color: var(--text-dim); }
+        .search-box input {
+            width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff;
+            padding: 10px 10px 10px 40px; border-radius: 6px; font-size: 0.95rem; outline: none;
+        }
+        .search-box input:focus { border-color: var(--nvidia-green); }
+        
+        .filter-select {
+            background: var(--bg); border: 1px solid var(--border); color: #fff;
+            padding: 10px; border-radius: 6px; outline: none; cursor: pointer;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;
+        }
+        
+        .plate-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            overflow: hidden; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column;
+        }
+        .plate-card:hover { transform: translateY(-3px); border-color: var(--text-dim); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        
+        .card-img-container { height: 180px; position: relative; background: #000; overflow: hidden;}
+        .card-img-container img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;}
+        .plate-card:hover .card-img-container img { transform: scale(1.05); }
+        
+        .cam-tag { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; border: 1px solid rgba(255,255,255,0.1);}
+        .time-tag { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;}
+
+        .card-content { padding: 15px; flex: 1; display: flex; flex-direction: column; gap: 15px;}
+        
+        .plate-number-box {
+            background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .plate-number { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--nvidia-green); letter-spacing: 2px;}
+        .plate-conf { font-size: 0.8rem; color: var(--text-dim); background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px;}
+
+        .vehicle-info { display: flex; gap: 10px; }
+        .v-tag { background: rgba(255,255,255,0.05); padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center;}
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 40px;
+        }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            width: 100%; max-width: 1000px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;}
+        .modal-body { display: flex; flex: 1; overflow: hidden; }
+        .modal-left { flex: 2; background: #000; display: flex; align-items: center; justify-content: center; position: relative;}
+        .modal-left img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .modal-right { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; border-left: 1px solid var(--border);}
+        
+        .close-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 5px; }
+        .close-btn:hover { color: #fff; }
+
+        .btn { padding: 10px 15px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; font-size: 0.95rem; width: 100%;}
+        .btn-primary { background: var(--nvidia-green); color: #000; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-danger:hover { opacity: 0.9; }
+
+        .detail-row { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .detail-label { color: var(--text-dim); font-size: 0.9rem; }
+        .detail-val { font-weight: 500; font-size: 0.95rem;}
+
+        .loading { text-align: center; padding: 40px; color: var(--text-dim); grid-column: 1 / -1; }
+        
+        #toast {
+            position: fixed; bottom: -100px; right: 30px; background: var(--surface);
+            border: 1px solid var(--nvidia-green); padding: 15px 20px; border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; gap: 15px; z-index: 9999;
+        }
+        #toast.show { bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title-group">
+            <div class="logo"><i data-lucide="car" color="white"></i></div>
+            <div>
+                <h1>Evidence Gallery</h1>
+                <div class="subtitle">License Plate Capture History</div>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="javascript:window.open('http://'+window.location.hostname+':8000/multi', '_blank')" class="nav-btn"><i data-lucide="video" style="width:16px;height:16px;"></i> Live Feeds</a>
+            <a href="/" class="nav-btn"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i> Home</a>
+            <a href="/analysis" class="nav-btn"><i data-lucide="microscope" style="width:16px;height:16px;"></i> Analysis</a>
+            <a href="/plates" class="nav-btn active"><i data-lucide="car" style="width:16px;height:16px;"></i> Plates</a>
+            <a href="/faces" class="nav-btn"><i data-lucide="users" style="width:16px;height:16px;"></i> Faces</a>
+        </div>
+    </header>
+
+    <main>
+    <!-- Stats -->
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label"><i data-lucide="hash" style="width:16px;height:16px;"></i> Total Captures</div>
+            <div class="stat-val" id="stat-total">--</div>
+            <div class="stat-sub">Lifetime database</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label"><i data-lucide="calendar" style="width:16px;height:16px;"></i> Today</div>
+            <div class="stat-val" id="stat-today">--</div>
+            <div class="stat-sub" id="stat-today-sub">Captures today</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label"><i data-lucide="trending-up" style="width:16px;height:16px;"></i> Most Frequent</div>
+            <div class="stat-val" id="stat-freq" style="font-family:monospace; font-size:1.6rem; color:var(--nvidia-green)">--</div>
+            <div class="stat-sub" id="stat-freq-sub">-- captures</div>
+        </div>
+        <div class="stat-card" style="padding: 10px 15px;">
+            <div class="stat-label" style="margin-bottom: 5px;"><i data-lucide="bar-chart-2" style="width:16px;height:16px;"></i> 24h Activity Heatmap</div>
+            <div id="heatmap-container" style="display:flex; align-items:flex-end; gap:2px; height:50px; width:100%; margin-top:auto;">
+                <!-- Bars injected here -->
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-dim); margin-top:4px;">
+                <span>00:00</span>
+                <span>12:00</span>
+                <span>23:00</span>
+            </div>
+        </div>
+    </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+            <div class="search-box">
+                <i data-lucide="search" style="width:18px;height:18px;"></i>
+                <input type="text" id="search-input" placeholder="Search license plates...">
+            </div>
+            <select class="filter-select" id="cam-filter">
+                <option value="">All Cameras</option>
+            </select>
+        </div>
+
+        <!-- Grid -->
+        <div class="grid" id="plate-grid">
+            <div class="loading">Loading evidence...</div>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 style="font-size: 1.2rem; display:flex; align-items:center; gap:10px;">
+                    <i data-lucide="file-search"></i> Evidence Detail
+                </h2>
+                <button class="close-btn" onclick="closeModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-left">
+                    <img id="m-img" src="" alt="Full Frame">
+                </div>
+                <div class="modal-right">
+                    <div style="background:var(--bg); border:1px solid var(--border); padding:15px; border-radius:8px; text-align:center;">
+                        <img id="m-crop" src="" alt="Plate Crop" style="max-height:60px; margin-bottom:10px; border-radius:4px;">
+                        <div id="m-plate" style="font-family:monospace; font-size:2rem; font-weight:700; color:var(--nvidia-green); letter-spacing:2px;">ABCD 123</div>
+                    </div>
+                    
+                    <div>
+                        <h3 style="font-size:0.9rem; color:var(--text-dim); margin-bottom:15px; text-transform:uppercase; letter-spacing:1px;">Details</h3>
+                        <div class="detail-row"><span class="detail-label">Timestamp</span><span class="detail-val" id="m-time">--</span></div>
+                        <div class="detail-row"><span class="detail-label">Camera</span><span class="detail-val" id="m-cam">--</span></div>
+                        <div class="detail-row"><span class="detail-label">Confidence</span><span class="detail-val" id="m-conf">--</span></div>
+                        <div class="detail-row"><span class="detail-label">Detections</span><span class="detail-val" id="m-count" style="color:var(--nvidia-green);font-weight:700;">--</span></div>
+                        <div class="detail-row"><span class="detail-label">Color</span><span class="detail-val" style="display:flex;align-items:center;gap:6px;"><div id="m-color-dot" class="color-dot"></div> <span id="m-color">--</span></span></div>
+                        <div class="detail-row"><span class="detail-label">Size</span><span class="detail-val" id="m-size" style="text-transform:capitalize;">--</span></div>
+                        <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:8px;border-bottom:none;padding-top:10px;">
+                            <span class="detail-label" style="display:flex;align-items:center;gap:5px;"><i data-lucide="bot" style="width:14px;height:14px;"></i> VLM Description</span>
+                            <span class="detail-val" id="m-vlm" style="font-style:italic;color:#e4e4e7;line-height:1.4;">--</span>
+                        </div>
+                        <div class="detail-row"><span class="detail-label">Hash</span><span class="detail-val" id="m-hash" style="font-family:monospace; font-size:0.8rem;">--</span></div>
+                    </div>
+                    
+                    <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+                        <button class="btn btn-primary" id="btn-pdf" onclick="generatePDF()"><i data-lucide="file-text"></i> Generate Evidence PDF</button>
+                        <button class="btn btn-danger" id="btn-suspect" onclick="addSuspect()"><i data-lucide="shield-alert"></i> Add as Suspect</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        
+        let allData = [];
+        let currentPlateId = null;
+
+        async function loadData() {
+            try {
+                // Load stats
+                const statRes = await fetch('/api/plates/stats');
+                const stats = await statRes.json();
+                
+                document.getElementById('stat-total').textContent = stats.total || 0;
+                document.getElementById('stat-today').textContent = stats.today || 0;
+                
+                if (stats.most_frequent) {
+                    document.getElementById('stat-freq').textContent = stats.most_frequent.plate;
+                    document.getElementById('stat-freq-sub').textContent = `${stats.most_frequent.count} captures`;
+                } else {
+                    document.getElementById('stat-freq').textContent = "None";
+                    document.getElementById('stat-freq-sub').textContent = "";
+                }
+
+                // Render Heatmap
+                if (stats.hourly_distribution) {
+                    const hmContainer = document.getElementById('heatmap-container');
+                    hmContainer.innerHTML = '';
+                    const maxVal = Math.max(...Object.values(stats.hourly_distribution), 1);
+                    
+                    for (let i = 0; i < 24; i++) {
+                        const hourStr = i.toString().padStart(2, '0');
+                        const val = stats.hourly_distribution[hourStr] || 0;
+                        const heightPct = (val / maxVal) * 100;
+                        
+                        // Color intensity based on value
+                        const opacity = val > 0 ? Math.max(0.3, val / maxVal) : 0.1;
+                        const barColor = `rgba(118, 185, 0, ${opacity})`;
+                        
+                        const bar = document.createElement('div');
+                        bar.style.flex = '1';
+                        bar.style.backgroundColor = barColor;
+                        bar.style.height = `${Math.max(5, heightPct)}%`;
+                        bar.style.borderRadius = '2px 2px 0 0';
+                        bar.title = `${hourStr}:00 - ${val} captures`;
+                        
+                        hmContainer.appendChild(bar);
+                    }
+                }
+
+                // Populate cameras
+                if (stats.by_camera) {
+                    const camSel = document.getElementById('cam-filter');
+                    camSel.innerHTML = '<option value="">All Cameras</option>';
+                    Object.keys(stats.by_camera).forEach(cam => {
+                        camSel.innerHTML += `<option value="${cam}">${cam.toUpperCase()} (${stats.by_camera[cam]})</option>`;
+                    });
+                }
+
+                // Load plates
+                fetchPlates();
+            } catch (e) {
+                console.error("Failed to load data", e);
+                document.getElementById('plate-grid').innerHTML = `<div class="loading" style="color:var(--danger)">Error loading data</div>`;
+            }
+        }
+
+        async function fetchPlates() {
+            const q = document.getElementById('search-input').value;
+            const cam = document.getElementById('cam-filter').value;
+            
+            let url = '/api/plates?limit=50';
+            if (q) url = `/api/plates/search?q=${encodeURIComponent(q)}`;
+            else if (cam) url += `&cam=${encodeURIComponent(cam)}`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                allData = data.plates;
+                renderGrid(allData);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderGrid(plates) {
+            const grid = document.getElementById('plate-grid');
+            if (!plates || plates.length === 0) {
+                grid.innerHTML = `<div class="loading">No plate evidence found.</div>`;
+                return;
+            }
+
+            grid.innerHTML = plates.map(p => {
+                const date = new Date(p.timestamp + 'Z');
+                const timeStr = date.toLocaleString();
+                const colorHex = p.vehicle_color_hex || '#888';
+                const colorName = p.vehicle_color || 'Unknown';
+                const size = p.vehicle_size || 'Unknown';
+                
+                // Construct image path
+                const imgPath = `/evidence/plates/${p.vehicle_crop_path || p.full_frame_path}`;
+                
+                return `
+                <div class="plate-card" onclick="openModal(${p.id})">
+                    <div class="card-img-container">
+                        <img src="${imgPath}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100%\\' height=\\'100%\\'%3E%3Crect width=\\'100%\\' height=\\'100%\\' fill=\\'%23111\\'/%3E%3Ctext x=\\'50%\\' y=\\'50%\\' font-family=\\'Arial\\' font-size=\\'14\\' fill=\\'%23555\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\'%3EImage Not Found%3C/text%3E%3C/svg%3E'">
+                        <div class="cam-tag">${p.cam_id.toUpperCase()}</div>
+                    </div>
+                    <div class="card-content">
+                        <div class="plate-number-box">
+                            <span class="plate-number">${p.plate_text}</span>
+                            <span class="plate-conf">${(p.confidence*100).toFixed(0)}%</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <div class="v-tag"><div class="color-dot" style="background:${colorHex}"></div> <span style="text-transform:capitalize;">${colorName}</span></div>
+                            <div class="v-tag" style="text-transform:capitalize;">${size}</div>
+                            <div class="v-tag" style="font-weight:700;color:var(--nvidia-green);" title="Detections">×${p.count || 1}</div>
+                        </div>
+                        <div style="font-size:0.8rem; color:var(--text-dim); margin-top:auto; display:flex; flex-direction:column; gap:5px;">
+                            ${p.vehicle_description ? `<div style="font-style:italic; line-height:1.3; margin-bottom:5px; color:#ccc;">"${p.vehicle_description}"</div>` : ''}
+                            <div style="text-align:right;">${timeStr}</div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openModal(id) {
+            const plate = allData.find(p => p.id === id);
+            if (!plate) return;
+            
+            currentPlateId = plate.id;
+            
+            document.getElementById('m-img').src = `/evidence/plates/${plate.full_frame_path}`;
+            if (plate.plate_crop_path) {
+                document.getElementById('m-crop').src = `/evidence/plates/${plate.plate_crop_path}`;
+                document.getElementById('m-crop').style.display = 'inline-block';
+            } else {
+                document.getElementById('m-crop').style.display = 'none';
+            }
+            
+            document.getElementById('m-plate').textContent = plate.plate_text;
+            document.getElementById('m-time').textContent = new Date(plate.timestamp + 'Z').toLocaleString();
+            document.getElementById('m-cam').textContent = plate.cam_id.toUpperCase();
+            document.getElementById('m-conf').textContent = `${(plate.confidence*100).toFixed(1)}%`;
+            
+            document.getElementById('m-color').textContent = plate.vehicle_color || 'Unknown';
+            document.getElementById('m-color-dot').style.background = plate.vehicle_color_hex || '#888';
+            document.getElementById('m-size').textContent = plate.vehicle_size || 'Unknown';
+            document.getElementById('m-vlm').textContent = plate.vehicle_description || 'No VLM description available.';
+            document.getElementById('m-count').textContent = plate.count || 1;
+            document.getElementById('m-hash').textContent = plate.evidence_hash || 'N/A';
+            
+            document.getElementById('detail-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').style.display = 'none';
+        }
+
+        function addSuspect() {
+            const plate = allData.find(p => p.id === currentPlateId);
+            if (!plate) return;
+            window.location.href = `/?add_suspect_plate=${currentPlateId}&identifier=${encodeURIComponent(plate.plate_text)}`;
+        }
+
+        function generatePDF() {
+            const plate = allData.find(p => p.id === currentPlateId);
+            if (!plate) return;
+            
+            const dateStr = new Date(plate.timestamp + 'Z').toLocaleString();
+            const imgPath = `/evidence/plates/${plate.full_frame_path}`;
+            const cropPath = plate.plate_crop_path ? `/evidence/plates/${plate.plate_crop_path}` : '';
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+            <html>
+            <head>
+                <title>Evidence Report - ${plate.plate_text}</title>
+                <style>
+                    body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; line-height: 1.6; padding: 40px; max-width: 800px; margin: 0 auto; }
+                    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
+                    .header h1 { margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 2px; }
+                    .header h2 { margin: 5px 0 0 0; font-size: 16px; font-weight: normal; color: #666; }
+                    .evidence-box { border: 1px solid #ccc; padding: 20px; margin-bottom: 30px; }
+                    .img-container { text-align: center; margin-bottom: 20px; }
+                    .img-container img { max-width: 100%; max-height: 400px; border: 1px solid #000; }
+                    .plate-crop { text-align: center; margin: 20px 0; }
+                    .plate-crop img { height: 80px; border: 2px solid #000; }
+                    .data-table { width: 100%; border-collapse: collapse; }
+                    .data-table th, .data-table td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+                    .data-table th { background: #f5f5f5; width: 30%; font-weight: bold; }
+                    .footer { margin-top: 50px; font-size: 12px; text-align: center; color: #777; border-top: 1px solid #eee; padding-top: 20px; }
+                    @media print { body { padding: 0; } }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h1>Argus Automated Evidence Report</h1>
+                    <h2>License Plate Recognition System</h2>
+                </div>
+                
+                <div class="plate-crop">
+                    ${cropPath ? `<img src="${cropPath}" alt="Plate Crop" />` : ''}
+                    <div style="font-family:monospace; font-size:32px; font-weight:bold; margin-top:10px;">${plate.plate_text}</div>
+                </div>
+
+                <div class="evidence-box">
+                    <div class="img-container">
+                        <img src="${imgPath}" alt="Full Frame Capture" />
+                    </div>
+                    
+                    <table class="data-table">
+                        <tr><th>Date & Time</th><td>${dateStr}</td></tr>
+                        <tr><th>Camera Source</th><td>${plate.cam_id}</td></tr>
+                        <tr><th>LPR Confidence</th><td>${(plate.confidence * 100).toFixed(2)}%</td></tr>
+                        <tr><th>Total Detections</th><td>${plate.count || 1}</td></tr>
+                        <tr><th>Heuristic Color</th><td>${plate.vehicle_color} (Hex: ${plate.vehicle_color_hex})</td></tr>
+                        <tr><th>Heuristic Size</th><td>${plate.vehicle_size}</td></tr>
+                        <tr><th>VLM Description</th><td><i>${plate.vehicle_description || 'N/A'}</i></td></tr>
+                        <tr><th>Digital Signature (SHA256)</th><td style="font-family:monospace;">${plate.evidence_hash}</td></tr>
+                    </table>
+                </div>
+
+                <div class="footer">
+                    <p>This document is automatically generated by the Argus Surveillance System.</p>
+                    <p>Report Generated On: ${new Date().toLocaleString()}</p>
+                </div>
+            </body>
+            </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+            
+            // Wait for images to load before printing
+            setTimeout(() => {
+                printWindow.print();
+            }, 1000);
+        }
+
+        // Listeners
+        let debounceTimer;
+        document.getElementById('search-input').addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(fetchPlates, 500);
+        });
+        
+        document.getElementById('cam-filter').addEventListener('change', fetchPlates);
+        
+        // Close modal on outside click
+        document.getElementById('detail-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'detail-modal') closeModal();
+        });
+
+        // Initial load
+        loadData();
+    </script>
+</body>
+</html>

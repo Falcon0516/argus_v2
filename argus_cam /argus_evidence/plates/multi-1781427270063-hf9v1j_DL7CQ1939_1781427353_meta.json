@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-06-14T14:25:53",
+  "timestamp_unix": 1781427353,
+  "cam_id": "multi-1781427270063-hf9v1j",
+  "plate_text": "DL7CQ1939",
+  "confidence": 1.0,
+  "frame_no": 2100,
+  "vehicle_color": "gray",
+  "vehicle_color_hex": "#918780",
+  "vehicle_color_rgb": [
+    145,
+    135,
+    128
+  ],
+  "color_confidence": 0.51,
+  "vehicle_size": "sedan",
+  "bbox": [
+    253,
+    231,
+    394,
+    266
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781427270063-hf9v1j_DL7CQ1939_1781427353_full.jpg",
+  "vehicle_crop_path": "multi-1781427270063-hf9v1j_DL7CQ1939_1781427353_vehicle.jpg",
+  "plate_crop_path": "multi-1781427270063-hf9v1j_DL7CQ1939_1781427353_plate.jpg",
+  "evidence_hash": "7594a7a13957c271"
+}

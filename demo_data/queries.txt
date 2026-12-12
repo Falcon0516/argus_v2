@@ -1,0 +1,13 @@
+# Ready-to-run Police Console (/investigate) Demo Queries
+
+1. Multi-Camera Vehicle Search (HSV Red Pre-filter + Stage-2 4D Confirmation):
+red sedan heading through junction
+
+2. Cross-Camera Suspect Search (Upload demo_data/suspect_ref.jpg + Text Query -> cam1 -> cam3 -> cam5 timeline):
+suspect wearing blue jacket walking across concourse
+
+3. Fuzzy License Plate Search (Fast-ALPR ONNX + Levenshtein distance <= 1):
+vehicle with license plate MH12AB1234
+
+4. Unattended Object Search:
+blue backpack carried or left near walkway

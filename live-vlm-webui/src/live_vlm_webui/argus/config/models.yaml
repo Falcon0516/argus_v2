@@ -1,0 +1,154 @@
+# ARGUS model registry - single source of truth.
+# The router prompt, VLM-output validation and the agent factory are all generated from this file.
+
+models:
+  - name: Crowd_Density_Estimator
+    router_hint: "large gatherings, dense crowds, congestion of people, stampede risk"
+    kind: ultralytics
+    directory: Crowd_Density_Estimator
+    weights: yolov8n.pt
+    classes: [person]
+    postprocess: crowd_grid
+    severity: warning
+    options: {grid: [3, 3], medium: 5, high: 10, critical: 20}
+    alert_labels: [crowd_high, crowd_critical]
+
+  - name: EMERGENCY_VEHICLE_DETECTION
+    router_hint: "ambulances, fire trucks, police vehicles (sirens/lights) on a road"
+    kind: ultralytics
+    directory: EMERGENCY_VEHICLE_DETECTION
+    weights: yolov8s-worldv2.pt
+    classes: [ambulance, fire engine, police car]     # YOLO-World zero-shot prompts
+    alert_labels: [ambulance, fire engine, police car]
+    severity: info
+    min_confidence: 0.25
+
+  - name: Smart-Traffic-Violation-Detection
+    router_hint: "red-light jumping, wrong-side driving, helmet/seatbelt violations, stop-line crossing on roads/junctions"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.smart_traffic:SmartTrafficAgent"
+    directory: Smart-Traffic-Violation-Detection-System
+    stateful: true
+    severity: warning
+
+  - name: traffic-violation-live
+    router_hint: "live traffic violation monitoring on road/junction cameras"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.traffic_violation:TrafficViolationLiveAgent"
+    directory: traffic-violation-live
+    stateful: true
+    severity: warning
+
+  - name: Vehicle-Speed-Estimation-System
+    router_hint: "highways or roads where vehicle speed matters"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.speed:SpeedAgent"
+    directory: Vehicle-Speed-Estimation-System
+    stateful: true
+    severity: warning
+
+  - name: accident-detection
+    router_hint: "collisions, overturned vehicles, crashes, people down near vehicles"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.accident:AccidentAgent"
+    directory: accident-detection
+    stateful: true
+    severity: critical
+
+  - name: alpr-webcam
+    router_hint: "license plates clearly visible and relevant (gates, toll, parking, road checkpoints)"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.alpr:ALPRAgent"
+    directory: alpr-webcam
+    severity: info
+
+  - name: face-recognition-live
+    router_hint: "close or medium-range faces of people at entrances, checkpoints, corridors"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.face:FaceRecognitionAgent"
+    directory: face-recognition-live
+    severity: warning
+
+  - name: person-tracking-live
+    router_hint: "people moving through a monitored area who need to be followed across the frame"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.person_tracking:PersonTrackingAgent"
+    directory: person-tracking-live
+    stateful: true
+    severity: info
+
+  - name: person-reid-search
+    router_hint: "searching for a specific person across multiple cameras or frames"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.reid:PersonReIDAgent"
+    directory: person-reid-search
+    severity: info
+
+  - name: pose-anomaly-live
+    router_hint: "unusual body posture such as fighting, falling, collapsing, aggression, loitering poses"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.pose_anomaly:PoseAnomalyAgent"
+    directory: pose-anomaly-live
+    stateful: true
+    severity: critical
+    alert_labels: [FALL_DETECTED, FIGHT_STANCE, SUSPICIOUS_GAIT]
+
+  - name: Unattended-Baggage-Detection
+    router_hint: "bags/packages left alone in stations, airports, malls, public spaces"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.baggage:BaggageAgent"
+    directory: Unattended-Baggage-Detection
+    stateful: true
+    severity: critical
+
+  - name: fire-and-smoke-detection
+    router_hint: "visible flames, smoke, fire hazards (indoor or outdoor)"
+    kind: ultralytics
+    directory: fire-and-smoke-detection
+    weights: models/fire_smoke.pt
+    severity: critical
+    min_confidence: 0.35
+    alert_labels: [fire, smoke, FIRE, SMOKE]
+
+  - name: realtime-weapon-detection
+    router_hint: "visible guns, knives, or other weapons held by people"
+    kind: ultralytics
+    directory: realtime-weapon-detection
+    weights: models/weapon.pt
+    severity: critical
+    min_confidence: 0.45
+    alert_labels: [Grenade, Knife, Pistol, Rifle, Shotgun, grenade, knife, pistol, rifle, shotgun]
+
+  - name: shoplifting-detection
+    router_hint: "retail/store interiors, people handling merchandise, concealing items"
+    kind: ultralytics
+    directory: shoplifting-detection
+    weights: models/shoplifting.pt
+    alert_labels: [shoplifting, SHOPLIFTING, Shoplifting]
+    severity: warning
+    min_confidence: 0.45
+
+  - name: vandal-vision
+    router_hint: "graffiti, property damage, breaking or defacing objects/infrastructure"
+    kind: python
+    entry: "live_vlm_webui.argus.adapters.vandal:VandalAgent"
+    directory: vandal-vision
+    severity: warning
+    alert_labels: [SPITTING, GRAFFITI]
+
+  - name: waste-dumping-detection
+    router_hint: "people or vehicles dumping garbage in public/open areas"
+    kind: ultralytics
+    directory: waste-dumping-detection
+    weights: yolov8n.pt
+    classes: [bottle, cup, fork, knife, spoon, bowl]
+    severity: info
+    min_confidence: 0.35
+
+  - name: pothole-damage-detection
+    router_hint: "road surface damage, potholes, cracks (typically a road-facing or dashcam view)"
+    kind: ultralytics
+    directory: pothole-damage-detection
+    weights: yolov8n.pt
+    severity: info
+    min_confidence: 0.35

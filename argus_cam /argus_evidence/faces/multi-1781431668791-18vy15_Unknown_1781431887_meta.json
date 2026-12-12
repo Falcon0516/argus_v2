@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-06-14T15:41:27",
+  "timestamp_unix": 1781431887,
+  "cam_id": "multi-1781431668791-18vy15",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 4200,
+  "face_size": "distant",
+  "face_description": "The person in this image appears to be a man with light skin tone. Only a portion of the person's face and hand are visible; a gold ring is visible on one finger.",
+  "bbox": [
+    456,
+    220,
+    509,
+    273
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_Unknown_1781431887_full.jpg",
+  "face_crop_path": "multi-1781431668791-18vy15_Unknown_1781431887_face.jpg",
+  "evidence_hash": "277ba685fd36d43d"
+}

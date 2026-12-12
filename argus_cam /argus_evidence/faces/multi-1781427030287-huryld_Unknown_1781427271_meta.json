@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-06-14T14:24:31",
+  "timestamp_unix": 1781427271,
+  "cam_id": "multi-1781427030287-huryld",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 900,
+  "face_size": "close-up",
+  "bbox": [
+    49,
+    142,
+    204,
+    297
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781427030287-huryld_Unknown_1781427271_full.jpg",
+  "face_crop_path": "multi-1781427030287-huryld_Unknown_1781427271_face.jpg",
+  "evidence_hash": "40b93feee19cdd24"
+}

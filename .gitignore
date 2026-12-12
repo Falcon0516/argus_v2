@@ -1,0 +1,116 @@
+# =============================================================================
+# Project ARGUS v2.0 — .gitignore
+# =============================================================================
+
+# ---------- 1. SECRETS (never commit these) ----------------------------------
+keys.json                 # 20 live Groq API keys
+**/keys.json
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+secrets/
+credentials*.json
+
+# ---------- 2. RUNTIME DATA (generated while ARGUS runs) ---------------------
+# SQLite WAL store + persisted camera slots
+data/*
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Forensic evidence JPEGs (annotated frames, crops, suppressed false positives)
+evidence/*
+!evidence/.gitkeep
+
+# Police-search uploads, reference faces, exported dossiers
+uploads/
+dossiers/
+demo_data/suspect_ref.*
+Argus/person-reid-search/target_person.*
+
+# ---------- 3. PYTHON --------------------------------------------------------
+.venv/
+venv/
+env/
+**/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------- 4. NODE / NEXT.JS DASHBOARD --------------------------------------
+node_modules/
+**/node_modules/
+dashboard/.next/
+dashboard/out/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- 5. MODEL WEIGHTS & ML CACHES (large binaries) --------------------
+# weapon.pt, fire_smoke.pt, shoplifting.pt, yolov8n.pt, yolov8s-worldv2.pt, ...
+# Remove a line below (or use Git LFS) if you DO want specific weights in the repo.
+*.pt
+*.pth
+*.onnx
+*.engine
+*.mlmodel
+*.mlpackage/
+*.weights
+*.safetensors
+*.ckpt
+*.h5
+.insightface/
+.cache/
+.torch/
+
+# ---------- 6. VIDEO / MEDIA TEST FILES (large) ------------------------------
+# test_feed.mp4, sample_video.mp4, demo_data/*.mp4 (symlinks), RTSP loops
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.ts.bak
+
+# ---------- 7. LOGS, PIDS, TEMP ----------------------------------------------
+*.log
+logs/
+*.pid
+*.tmp
+*.swp
+*.bak
+.gitignore.bak
+tmp/
+
+# ---------- 8. OS / EDITOR ---------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+
+# ---------- 9. NESTED GIT METADATA (backed up by push_to_github.sh) ----------
+.git_nested_backup

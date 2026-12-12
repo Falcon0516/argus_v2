@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argus Dashboard</title>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg: #09090b;
+        --surface: #18181b;
+        --surface-hover: #27272a;
+        --border: #3f3f46;
+        --text: #fafafa;
+        --text-dim: #a1a1aa;
+        --primary: #3b82f6;
+        --nvidia-green: #76B900;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text);
+        min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden;
+    }
+
+    /* Nav */
+    header {
+        padding: 15px 30px; background: var(--surface); border-bottom: 1px solid var(--border);
+        display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 100;
+    }
+    .title-group { display: flex; align-items: center; gap: 15px; }
+    .logo {
+        width: 40px; height: 40px; background: var(--nvidia-green); border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    h1 { font-size: 1.3rem; font-weight: 600; }
+    .subtitle { color: var(--text-dim); font-size: 0.85rem; }
+
+    .nav-links { display: flex; gap: 15px; align-items: center; }
+    .nav-btn {
+        background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border);
+        padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;
+        display: flex; align-items: center; gap: 8px; transition: all 0.2s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); border-color: var(--text-dim); }
+    .nav-btn.active { border-color: var(--nvidia-green); background: rgba(118, 185, 0, 0.1); color: var(--nvidia-green); }
+
+    main { padding: 30px; max-width: 1600px; margin: 0 auto; width: 100%; flex: 1; display: grid; grid-template-columns: 1fr 350px; gap: 20px;}
+
+    /* Camera Grid */
+    .camera-section { display: flex; flex-direction: column; gap: 20px; }
+    .camera-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+    
+    .camera-card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        padding: 15px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .cam-header { display: flex; justify-content: space-between; align-items: center; }
+    .cam-title { font-weight: 600; }
+    .cam-status { font-size: 0.8rem; color: var(--text-dim); }
+    .cam-vlm { font-size: 0.85rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; min-height: 60px; }
+    
+    .threat-badge { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .threat-none { background: rgba(255,255,255,0.1); color: var(--text-dim); }
+    .threat-low { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
+    .threat-medium { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .threat-high { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .threat-critical { background: rgba(239, 68, 68, 0.4); color: #fff; border: 1px solid var(--danger); }
+
+    /* Side Panel */
+    .side-panel { display: flex; flex-direction: column; gap: 20px; }
+    
+    .panel-card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        display: flex; flex-direction: column; overflow: hidden;
+    }
+    .panel-header {
+        padding: 15px; border-bottom: 1px solid var(--border); font-weight: 600;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-body { padding: 15px; overflow-y: auto; max-height: 400px; display: flex; flex-direction: column; gap: 10px; }
+    
+    /* Events */
+    .event-item {
+        background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px;
+        padding: 10px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .event-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .event-desc { font-size: 0.85rem; color: var(--text-dim); }
+
+    /* Suspects */
+    .suspect-item {
+        background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;
+        padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .suspect-header { display: flex; justify-content: space-between; align-items: center; }
+    .suspect-id { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--danger); }
+    .suspect-type { font-size: 0.7rem; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+    .suspect-reason { font-size: 0.85rem; color: var(--text-dim); }
+    .btn-download {
+        background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 6px 12px; border-radius: 4px;
+        cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; margin-top: 5px; justify-content: center;
+    }
+    .btn-download:hover { background: rgba(255,255,255,0.2); }
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8);
+        backdrop-filter: blur(5px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 40px;
+    }
+    .modal {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+        width: 100%; max-width: 500px; display: flex; flex-direction: column; overflow: hidden;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    }
+    .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;}
+    .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+    .modal-footer { padding: 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+    
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-label { font-size: 0.9rem; color: var(--text-dim); }
+    .form-control {
+        background: var(--bg); border: 1px solid var(--border); color: #fff;
+        padding: 10px; border-radius: 6px; font-size: 0.95rem; outline: none; width: 100%; font-family: inherit;
+    }
+    .form-control:focus { border-color: var(--nvidia-green); }
+    textarea.form-control { resize: vertical; min-height: 80px; }
+    
+    .btn { padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; border: none; font-size: 0.95rem; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.05); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.9; }
+
+    /* Hidden FIR Template */
+    #fir-template { display: none; }
+</style>
+</head>
+<body>
+
+    <header>
+        <div class="title-group">
+            <div class="logo"><i data-lucide="shield" color="black"></i></div>
+            <div>
+                <h1>Project Argus</h1>
+                <div class="subtitle">Command Dashboard</div>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="javascript:window.open('http://'+window.location.hostname+':8000/multi', '_blank')" class="nav-btn"><i data-lucide="video" style="width:16px;height:16px;"></i> Live Feeds</a>
+            <a href="/" class="nav-btn active"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i> Home</a>
+            <a href="/analysis" class="nav-btn"><i data-lucide="microscope" style="width:16px;height:16px;"></i> Analysis</a>
+            <a href="/plates" class="nav-btn"><i data-lucide="car" style="width:16px;height:16px;"></i> Plates</a>
+            <a href="/faces" class="nav-btn"><i data-lucide="users" style="width:16px;height:16px;"></i> Faces</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- Cameras -->
+        <div class="camera-section">
+            <h2 style="font-size: 1.1rem; color: var(--text-dim);">Live Camera Status</h2>
+            <div class="camera-grid" id="cameraGrid">
+                <!-- Camera cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Right Panels -->
+        <div class="side-panel">
+            
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span><i data-lucide="shield-alert" style="width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:5px;color:var(--danger)"></i> Suspects & FIRs</span>
+                </div>
+                <div class="panel-body" id="suspectsList">
+                    <div style="color:var(--text-dim); text-align:center; padding: 20px;">Loading suspects...</div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span><i data-lucide="activity" style="width:16px;height:16px;display:inline-block;vertical-align:middle;margin-right:5px;"></i> Recent Events</span>
+                    <span id="eventCount" style="background:var(--primary); color:#fff; padding:2px 8px; border-radius:12px; font-size:0.75rem;">0</span>
+                </div>
+                <div class="panel-body" id="eventFeed">
+                    <!-- Events will be inserted here -->
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <!-- Add Suspect Modal -->
+    <div class="modal-overlay" id="suspectModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add Suspect</h2>
+                <button style="background:none; border:none; color:var(--text-dim); cursor:pointer;" onclick="closeSuspectModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Identifier</label>
+                    <input type="text" class="form-control" id="suspectIdentifier" readonly style="color:var(--danger); font-family:monospace; font-weight:bold; font-size:1.2rem;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reason for Suspicion</label>
+                    <textarea class="form-control" id="suspectReason" placeholder="Enter reason to generate FIR..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSuspectModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="submitSuspect()"><i data-lucide="file-check-2"></i> Submit & Generate FIR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden HTML Template for Section 65B FIR -->
+    <div id="fir-template" style="background: white; color: black; padding: 40px; font-family: 'Times New Roman', serif; width: 800px;">
+        <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid black; padding-bottom: 20px;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" style="width: 80px; margin-bottom: 15px;">
+            <h1 style="font-size: 24px; margin: 0; text-transform: uppercase;">First Information Report (FIR)</h1>
+            <h2 style="font-size: 18px; margin: 5px 0 0 0; font-weight: normal;">Pursuant to Section 65B of the Indian Evidence Act, 1872</h2>
+            <p style="margin: 5px 0 0 0; font-size: 14px;">Automated AI Surveillance System: Project Argus</p>
+        </div>
+        
+        <div style="font-size: 14px; line-height: 1.6;">
+            <p style="text-align: right; margin-bottom: 20px;"><strong>Date:</strong> <span id="fir-date"></span><br><strong>FIR No:</strong> ARGUS-<span id="fir-no"></span></p>
+            
+            <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px;">1. Suspect Information</h3>
+            <table style="width: 100%; margin-bottom: 20px; border-collapse: collapse;">
+                <tr><td style="width: 30%; padding: 5px 0;"><strong>Identifier Type:</strong></td><td id="fir-type" style="text-transform: capitalize;"></td></tr>
+                <tr><td style="padding: 5px 0;"><strong>Identifier Details:</strong></td><td id="fir-id" style="font-weight: bold;"></td></tr>
+                <tr><td style="padding: 5px 0;"><strong>Reason for Suspicion:</strong></td><td id="fir-reason"></td></tr>
+            </table>
+
+            <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px;">2. Digital Evidence Hash</h3>
+            <p style="background: #f5f5f5; padding: 10px; font-family: monospace; font-size: 12px; border: 1px solid #ddd;" id="fir-hash"></p>
+            <p style="font-size: 12px; color: #555; margin-bottom: 20px;">The above hash securely identifies the unaltered digital evidence captured by the system.</p>
+            
+            <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px;">3. Photographic Evidence</h3>
+            <div style="text-align: center; margin: 20px 0;">
+                <img id="fir-img" src="" style="max-width: 100%; max-height: 300px; border: 1px solid black;">
+                <p style="font-size: 12px; color: #555; margin-top: 5px;">Captured at: <span id="fir-timestamp"></span> | Camera: <span id="fir-cam"></span></p>
+            </div>
+
+            <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 30px;">4. Section 65B Certificate</h3>
+            <p style="text-align: justify; font-size: 12px;">I, hereby certify that the electronic record contained in this document was generated by the Project Argus AI Surveillance System in the ordinary course of its automated operation. To the best of my knowledge and belief, the computer system was operating properly at the time of evidence capture, and the integrity of the electronic record has not been compromised.</p>
+            
+            <div style="margin-top: 50px; display: flex; justify-content: space-between;">
+                <div style="text-align: center;">
+                    <div style="border-bottom: 1px solid black; width: 200px; margin-bottom: 5px;"></div>
+                    <p>System Administrator</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="border-bottom: 1px solid black; width: 200px; margin-bottom: 5px;"></div>
+                    <p>Investigating Officer</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const API_BASE = window.location.origin;
+        const WS_URL = `ws://${window.location.host}/ws/events`;
+        
+        let ws = null;
+        let eventCount = 0;
+        const MAX_EVENTS = 100;
+        const cameraStates = {};
+        
+        let pendingSuspectData = null;
+
+        // Check for URL parameters to open Suspect Modal
+        function checkURLParams() {
+            const params = new URLSearchParams(window.location.search);
+            const suspectFace = params.get('add_suspect_face');
+            const suspectPlate = params.get('add_suspect_plate');
+            const identifier = params.get('identifier') || 'Unknown';
+
+            if (suspectFace) {
+                openSuspectModal('face', suspectFace, identifier);
+                // Clean URL
+                window.history.replaceState({}, document.title, "/");
+            } else if (suspectPlate) {
+                openSuspectModal('plate', suspectPlate, identifier);
+                // Clean URL
+                window.history.replaceState({}, document.title, "/");
+            }
+        }
+
+        function openSuspectModal(type, id, identifier) {
+            pendingSuspectData = { evidence_type: type, evidence_id: parseInt(id), identifier: identifier };
+            document.getElementById('suspectIdentifier').value = identifier;
+            document.getElementById('suspectReason').value = '';
+            document.getElementById('suspectModal').style.display = 'flex';
+        }
+
+        function closeSuspectModal() {
+            document.getElementById('suspectModal').style.display = 'none';
+            pendingSuspectData = null;
+        }
+
+        async function submitSuspect() {
+            if (!pendingSuspectData) return;
+            const reason = document.getElementById('suspectReason').value.trim();
+            if (!reason) {
+                alert("Please enter a reason for suspicion.");
+                return;
+            }
+
+            pendingSuspectData.reason = reason;
+
+            try {
+                const res = await fetch('/api/suspects', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(pendingSuspectData)
+                });
+                
+                if (res.ok) {
+                    closeSuspectModal();
+                    fetchSuspects();
+                } else {
+                    alert("Failed to add suspect");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error adding suspect");
+            }
+        }
+
+        async function fetchSuspects() {
+            try {
+                const res = await fetch('/api/suspects');
+                const data = await res.json();
+                renderSuspects(data.suspects);
+            } catch (e) {
+                console.error("Error fetching suspects", e);
+            }
+        }
+
+        function renderSuspects(suspects) {
+            const list = document.getElementById('suspectsList');
+            if (!suspects || suspects.length === 0) {
+                list.innerHTML = '<div style="color:var(--text-dim); text-align:center;">No suspects found.</div>';
+                return;
+            }
+
+            list.innerHTML = suspects.map(s => {
+                return `
+                <div class="suspect-item">
+                    <div class="suspect-header">
+                        <span class="suspect-id">${s.identifier}</span>
+                        <span class="suspect-type">${s.evidence_type}</span>
+                    </div>
+                    <div class="suspect-reason">${s.reason || 'No reason provided'}</div>
+                    <button class="btn-download" onclick='downloadFIR(${JSON.stringify(s).replace(/'/g, "&#39;")})'>
+                        <i data-lucide="download" style="width:14px;height:14px;"></i> Download FIR
+                    </button>
+                </div>
+                `;
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        function downloadFIR(suspect) {
+            // Populate template
+            document.getElementById('fir-date').textContent = new Date().toLocaleDateString();
+            document.getElementById('fir-no').textContent = suspect.id.toString().padStart(6, '0');
+            document.getElementById('fir-type').textContent = suspect.evidence_type;
+            document.getElementById('fir-id').textContent = suspect.identifier;
+            document.getElementById('fir-reason').textContent = suspect.reason || 'Not specified';
+            
+            if (suspect.evidence) {
+                document.getElementById('fir-hash').textContent = suspect.evidence.evidence_hash || 'Hash not available';
+                document.getElementById('fir-timestamp').textContent = new Date(suspect.evidence.timestamp + 'Z').toLocaleString();
+                document.getElementById('fir-cam').textContent = (suspect.evidence.cam_id || 'Unknown').toUpperCase();
+                
+                // Set image path
+                let imgPath = '';
+                if (suspect.evidence_type === 'plate') {
+                    imgPath = `/evidence/plates/${suspect.evidence.full_frame_path}`;
+                } else if (suspect.evidence_type === 'face') {
+                    imgPath = `/evidence/faces/${suspect.evidence.full_frame_path}`;
+                }
+                document.getElementById('fir-img').src = imgPath;
+            }
+
+            // Generate PDF
+            const element = document.getElementById('fir-template');
+            element.style.display = 'block'; // Show temporarily
+            
+            const opt = {
+                margin:       10,
+                filename:     `FIR_${suspect.identifier.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Needs to wait for image to load before generating PDF
+            setTimeout(() => {
+                html2pdf().set(opt).from(element).save().then(() => {
+                    element.style.display = 'none'; // Hide again
+                });
+            }, 500);
+        }
+
+        // ─── WebSocket ──────────────────────────────────
+        function connectWS() {
+            ws = new WebSocket(WS_URL);
+
+            ws.onmessage = (msg) => {
+                try {
+                    const payload = JSON.parse(msg.data);
+                    if (payload.type === 'initial') {
+                        if (payload.data.events) {
+                            payload.data.events.reverse().forEach(ev => addEventCard(ev));
+                        }
+                    } else if (payload.type === 'event') {
+                        addEventCard(payload.data);
+                        updateCameraState(payload.data);
+                    }
+                } catch (e) {
+                    console.error('WS parse error:', e);
+                }
+            };
+            
+            ws.onclose = () => setTimeout(connectWS, 3000);
+        }
+
+        function addEventCard(ev) {
+            const feed = document.getElementById('eventFeed');
+            const card = document.createElement('div');
+            card.className = 'event-item';
+
+            const sev = ev.severity || 'none';
+            const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '--:--:--';
+
+            card.innerHTML = `
+                <div class="event-top">
+                    <span style="font-weight:600; font-family:var(--mono);">${ev.cam_id || 'unknown'}</span>
+                    <span class="threat-badge threat-${sev}">${sev}</span>
+                </div>
+                <div class="event-desc">${ev.description || ev.event_type || ''}</div>
+                <div style="font-size:0.75rem; color:var(--text-dim); text-align:right;">${ts}</div>
+            `;
+
+            feed.prepend(card);
+            eventCount++;
+            document.getElementById('eventCount').textContent = eventCount;
+
+            while (feed.children.length > MAX_EVENTS) feed.removeChild(feed.lastChild);
+        }
+
+        function updateCameraState(ev) {
+            const id = ev.cam_id;
+            if (!id) return;
+            cameraStates[id] = {
+                threat_level: ev.severity || 'none',
+                description: ev.description || '',
+                last_update: new Date().toLocaleTimeString(),
+            };
+            renderCameras();
+        }
+
+        function renderCameras() {
+            const grid = document.getElementById('cameraGrid');
+            grid.innerHTML = '';
+            const allCams = new Set([...Object.keys(cameraStates)]);
+
+            if (allCams.size === 0) {
+                grid.innerHTML = '<div style="color:var(--text-dim);">Waiting for camera streams...</div>';
+                return;
+            }
+
+            allCams.forEach(id => {
+                const state = cameraStates[id] || {};
+                const tile = document.createElement('div');
+                tile.className = 'camera-card';
+                const sev = state.threat_level || 'none';
+                tile.innerHTML = `
+                <div class="cam-header">
+                    <div>
+                        <div class="cam-title">${id.toUpperCase()}</div>
+                        <div class="cam-status">Updated: ${state.last_update || ''}</div>
+                    </div>
+                    <span class="threat-badge threat-${sev}">${sev}</span>
+                </div>
+                <div class="cam-vlm">${state.description || 'Monitoring...'}</div>
+                `;
+                grid.appendChild(tile);
+            });
+        }
+
+        // Init
+        checkURLParams();
+        fetchSuspects();
+        connectWS();
+        setInterval(fetchSuspects, 15000);
+    </script>
+</body>
+</html>

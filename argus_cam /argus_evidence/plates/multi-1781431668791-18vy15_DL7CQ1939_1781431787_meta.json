@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-06-14T15:39:47",
+  "timestamp_unix": 1781431787,
+  "cam_id": "multi-1781431668791-18vy15",
+  "plate_text": "DL7CQ1939",
+  "confidence": 0.969,
+  "frame_no": 1200,
+  "vehicle_color": "gray",
+  "vehicle_color_hex": "#A9959C",
+  "vehicle_color_rgb": [
+    169,
+    149,
+    156
+  ],
+  "color_confidence": 0.6,
+  "vehicle_size": "sedan",
+  "vehicle_description": "A white Hyundai SUV with a black grill and bumper.",
+  "bbox": [
+    294,
+    164,
+    364,
+    184
+  ],
+  "frame_dimensions": [
+    480,
+    360
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_DL7CQ1939_1781431787_full.jpg",
+  "vehicle_crop_path": "multi-1781431668791-18vy15_DL7CQ1939_1781431787_vehicle.jpg",
+  "plate_crop_path": "multi-1781431668791-18vy15_DL7CQ1939_1781431787_plate.jpg",
+  "evidence_hash": "717129b482cd761c"
+}

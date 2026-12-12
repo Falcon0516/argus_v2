@@ -1,0 +1,32 @@
+[
+  {
+    "id": "cam1",
+    "name": "Cam 1 · Entrance IP Cam",
+    "url": "http://192.168.1.50:8080/video"
+  },
+  {
+    "id": "cam2",
+    "name": "Cam 2 · MacBook Webcam",
+    "url": "0"
+  },
+  {
+    "id": "cam3",
+    "name": "Cam 3 · Concourse Walk",
+    "url": "demo_data/sample_person_feed.mp4"
+  },
+  {
+    "id": "cam4",
+    "name": "Cam 4 · Roadway Traffic",
+    "url": "demo_data/sample_road_feed.mp4"
+  },
+  {
+    "id": "cam5",
+    "name": "Cam 5 · Loading Bay RTSP",
+    "url": "rtsp://127.0.0.1:8554/cam5"
+  },
+  {
+    "id": "cam6",
+    "name": "Cam 6 · Perimeter Checkpoint",
+    "url": "rtsp://127.0.0.1:8554/cam6"
+  }
+]

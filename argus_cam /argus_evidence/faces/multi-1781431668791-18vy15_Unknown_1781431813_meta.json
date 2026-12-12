@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-06-14T15:40:13",
+  "timestamp_unix": 1781431813,
+  "cam_id": "multi-1781431668791-18vy15",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 2000,
+  "face_size": "medium",
+  "face_description": "The image depicts a person with light skin and dark hair, wearing a blue sweater; only their chest and neck are visible. The person's apparent gender is unclear.",
+  "bbox": [
+    370,
+    392,
+    445,
+    467
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_Unknown_1781431813_full.jpg",
+  "face_crop_path": "multi-1781431668791-18vy15_Unknown_1781431813_face.jpg",
+  "evidence_hash": "ca93366f7243f807"
+}

@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-06-14T15:40:36",
+  "timestamp_unix": 1781431836,
+  "cam_id": "multi-1781431668791-18vy15",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 2600,
+  "face_size": "close-up",
+  "face_description": "Error: Error code: 429 - {'error': {'message': 'Rate limit reached for model `meta-llama/llama-4-scout-17b-16e-instruct` in organization `org_01kpnxbtw3ek0rddp097f2536a` service tier `on_demand` on tokens per minute (TPM): Limit 30000, Used 29775, Requested 2540. Please try again in 4.63s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+  "bbox": [
+    288,
+    138,
+    484,
+    334
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_Unknown_1781431836_full.jpg",
+  "face_crop_path": "multi-1781431668791-18vy15_Unknown_1781431836_face.jpg",
+  "evidence_hash": "bc19dc7c22b7aeed"
+}

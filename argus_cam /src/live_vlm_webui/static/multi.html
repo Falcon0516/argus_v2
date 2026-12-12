@@ -1,0 +1,847 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+
+Multi-Camera Dashboard – run multiple camera streams simultaneously with
+independent VLM analysis sessions.  Each camera has its own API config
+so you can spread load across multiple API keys / providers.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Camera Dashboard – Live VLM WebUI</title>
+    <link rel="icon" type="image/svg+xml" href="favicon/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="favicon/favicon.ico">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --nvidia-green: #76B900;
+            --bg-primary: #000000;
+            --bg-secondary: #111111;
+            --bg-tertiary: #1A1A1A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #CCCCCC;
+            --text-muted: #999999;
+            --border-color: #333333;
+            --card-bg: #111111;
+            --card-hover: #1A1A1A;
+            --accent-color: #76B900;
+            --accent-hover: #5E9400;
+            --warning-color: #FFA726;
+            --error-color: #EF5350;
+        }
+        body.light-theme {
+            --bg-primary: #FFFFFF; --bg-secondary: #F8F8F8; --bg-tertiary: #F0F0F0;
+            --text-primary: #000000; --text-secondary: #333333; --text-muted: #666666;
+            --border-color: #E0E0E0; --card-bg: #FFFFFF; --card-hover: #F8F8F8;
+            --accent-color: #76B900; --accent-hover: #5E9400;
+            --warning-color: #F57C00; --error-color: #D32F2F;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary); color: var(--text-primary);
+            min-height: 100vh; transition: background .3s, color .3s;
+        }
+        /* Header */
+        .header {
+            background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
+            padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);
+        }
+        .header-left { display:flex; align-items:center; gap:16px; }
+        .logo { font-size:24px; font-weight:700; color:var(--accent-color); }
+        .header-left h1 { font-size:18px; font-weight:600; }
+        .header-left .subtitle { font-size:12px; color:var(--text-muted); }
+        .header-right { display:flex; align-items:center; gap:10px; }
+        .header-btn {
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-secondary); padding: 7px 14px; border-radius: 6px;
+            cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px;
+            transition: all .2s; text-decoration: none;
+        }
+        .header-btn:hover { background: var(--card-hover); border-color: var(--accent-color); }
+
+        /* Defaults bar */
+        .config-bar {
+            background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
+            padding: 10px 28px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .config-bar .bar-label { font-size:12px; color:var(--text-muted); font-weight:600; white-space:nowrap; }
+        .cfg-group { display:flex; align-items:center; gap:5px; }
+        .cfg-group label { font-size:11px; font-weight:500; color:var(--text-secondary); white-space:nowrap; }
+        .cfg-group input {
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); padding: 6px 8px; border-radius: 5px;
+            font-size: 12px; outline: none; transition: border .2s;
+        }
+        .cfg-group input:focus { border-color: var(--accent-color); }
+
+        /* Grid */
+        .grid-container {
+            padding: 20px 28px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 20px;
+        }
+        /* Card */
+        .cam-card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+            transition: border-color .3s;
+        }
+        .cam-card.streaming { border-color: var(--accent-color); }
+        .cam-card-header {
+            padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-color); background: var(--bg-secondary);
+        }
+        .cam-label { display:flex; align-items:center; gap:8px; }
+        .cam-label .dot { width:8px; height:8px; border-radius:50%; background:var(--text-muted); transition:background .3s; }
+        .cam-card.streaming .cam-label .dot { background:var(--accent-color); box-shadow:0 0 6px var(--accent-color); }
+        .cam-label span { font-size:14px; font-weight:600; }
+        .cam-actions { display:flex; gap:6px; }
+        .cam-actions button {
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-secondary); width:28px; height:28px; border-radius:6px;
+            cursor: pointer; display:flex; align-items:center; justify-content:center; transition:all .2s;
+        }
+        .cam-actions button:hover { border-color: var(--accent-color); color: var(--accent-color); }
+        .cam-actions button.danger:hover { border-color: var(--error-color); color: var(--error-color); }
+
+        /* Per-camera API config */
+        .cam-api-toggle {
+            padding: 6px 14px; cursor: pointer; display:flex; align-items:center; gap:6px;
+            font-size: 11px; font-weight: 600; color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color); user-select:none;
+            transition: color .2s;
+        }
+        .cam-api-toggle:hover { color: var(--accent-color); }
+        .cam-api-toggle .arrow { transition: transform .2s; font-size:10px; }
+        .cam-api-toggle .arrow.open { transform: rotate(90deg); }
+        .cam-api-section {
+            max-height: 0; overflow: hidden; transition: max-height .3s ease, padding .3s ease;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .cam-api-section.open { max-height: 300px; padding: 10px 14px; }
+        .cam-api-section .api-row {
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;
+        }
+        .cam-api-section .api-row:last-child { margin-bottom: 0; }
+        .cam-api-section label { font-size:11px; color:var(--text-secondary); min-width:55px; }
+        .cam-api-section input {
+            flex: 1; min-width: 120px;
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); padding: 6px 8px; border-radius: 5px;
+            font-size: 12px; outline: none;
+        }
+        .cam-api-section input:focus, .cam-api-section select:focus { border-color: var(--accent-color); }
+        .cam-api-section select {
+            flex: 1; min-width: 120px;
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); padding: 6px 8px; border-radius: 5px;
+            font-size: 12px; outline: none;
+        }
+        .refresh-btn {
+            background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-secondary); width: 28px; height: 28px; border-radius: 5px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all .2s; flex-shrink: 0;
+        }
+        .refresh-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+        .refresh-btn.spinning i { animation: spin .6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* URL row */
+        .cam-input-row {
+            padding: 10px 14px; display: flex; gap: 8px; align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .cam-input-row input {
+            flex: 1; background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); padding: 8px 10px; border-radius: 6px;
+            font-size: 13px; outline: none;
+        }
+        .cam-input-row input:focus { border-color: var(--accent-color); }
+        .btn-start {
+            background: var(--accent-color); color: #fff; border: none;
+            padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all .2s; white-space: nowrap;
+        }
+        .btn-start:hover { background: var(--accent-hover); }
+        .btn-start.running { background: var(--error-color); }
+        .btn-start.running:hover { background: #c62828; }
+
+        /* Prompt */
+        .cam-prompt-row {
+            padding: 6px 14px 8px; border-bottom: 1px solid var(--border-color);
+            display: flex; gap: 6px; align-items: center;
+        }
+        .cam-prompt-row select {
+            flex: 1; background: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); padding: 6px 8px; border-radius: 6px;
+            font-size: 12px; outline: none;
+        }
+        /* Status */
+        .cam-status { padding: 4px 14px; font-size: 11px; color: var(--text-muted); }
+        .cam-status.ok { color: var(--accent-color); }
+        .cam-status.err { color: var(--error-color); }
+        /* Video feed */
+        .cam-video-wrap {
+            position: relative; background: #000; border-bottom: 1px solid var(--border-color);
+            aspect-ratio: 16/9; overflow: hidden;
+        }
+        .cam-video-wrap video {
+            width: 100%; height: 100%; object-fit: contain; display: block;
+        }
+        .cam-video-wrap .no-feed {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); font-size: 13px; font-style: italic;
+        }
+        /* VLM output */
+        .cam-vlm {
+            padding: 12px 14px; min-height: 60px; font-size: 13px; line-height: 1.6;
+            color: var(--text-secondary); flex: 1;
+        }
+        .cam-vlm .vlm-placeholder { color: var(--text-muted); font-style: italic; }
+        .cam-vlm .vlm-text { transition: opacity .2s ease; }
+        .cam-metrics {
+            padding: 6px 14px 10px; display: flex; gap: 16px;
+            font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color);
+        }
+        .cam-metrics .metric { display:flex; gap:4px; }
+        .cam-metrics .metric-val { color:var(--accent-color); font-weight:600; }
+        /* Add card */
+        .add-card {
+            background: var(--bg-secondary); border: 2px dashed var(--border-color);
+            border-radius: 12px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; min-height: 200px;
+            cursor: pointer; transition: all .2s; gap: 10px; color: var(--text-muted);
+        }
+        .add-card:hover { border-color: var(--accent-color); color: var(--accent-color); background: rgba(118,185,0,0.04); }
+        .add-card i { width:36px; height:36px; }
+        .add-card span { font-size:14px; font-weight:600; }
+        /* Pipeline */
+        .pipeline-container {
+            display: flex; gap: 8px; padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+        .node-card {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 8px; min-width: 140px; flex: 1;
+            display: flex; flex-direction: column; gap: 4px;
+            transition: all 0.3s;
+        }
+        .node-card.active { border-color: var(--accent-color); box-shadow: 0 0 10px rgba(118,185,0,0.3); }
+        .node-card.threat { border-color: var(--error-color); box-shadow: 0 0 10px rgba(239,83,80,0.3); }
+        .node-header { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+        .node-icon { color: var(--accent-color); width:14px; height:14px; }
+        .node-data { font-size: 10px; color: var(--text-muted); font-family: monospace; white-space: pre-wrap; word-break: break-word; max-height: 80px; overflow-y: auto; }
+        .node-card.threat .node-icon { color: var(--error-color); }
+        
+        /* Plate Toast Notification */
+        #plate-toast {
+            position: fixed; bottom: -100px; right: 30px; background: var(--surface);
+            border: 1px solid var(--nvidia-green); padding: 15px 20px; border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; gap: 15px; z-index: 9999; cursor: pointer;
+        }
+        #plate-toast.show { bottom: 30px; }
+        #plate-toast:hover { background: var(--card-hover); }
+        .toast-icon { width: 40px; height: 40px; background: rgba(118, 185, 0, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--nvidia-green); }
+    </style>
+</head>
+<body>
+    <div id="plate-toast" onclick="window.open('http://'+window.location.hostname+':8090/plates', '_blank')">
+        <div class="toast-icon"><i data-lucide="car"></i></div>
+        <div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">License Plate Detected</div>
+            <div id="toast-plate-text" style="font-family: monospace; font-size: 1.2rem; font-weight: 700; color: var(--nvidia-green);"></div>
+        </div>
+        <i data-lucide="chevron-right" style="color: var(--text-muted); margin-left: 10px;"></i>
+    </div>
+    
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">⎚</div>
+            <div>
+                <h1>Multi-Camera Dashboard</h1>
+                <div class="subtitle">Live VLM WebUI – Simultaneous Stream Analysis</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="javascript:window.open('http://'+window.location.hostname+':8090/', '_blank')" class="header-btn"><i data-lucide="layout-dashboard" style="width:14px;height:14px;"></i> Logs</a>
+            <a href="javascript:window.open('http://'+window.location.hostname+':8090/presentation', '_blank')" class="header-btn"><i data-lucide="presentation" style="width:14px;height:14px;"></i> Pipeline</a>
+            <a href="javascript:window.open('http://'+window.location.hostname+':8090/analysis', '_blank')" class="header-btn"><i data-lucide="microscope" style="width:14px;height:14px;"></i> Analysis</a>
+            <a href="javascript:window.open('http://'+window.location.hostname+':8090/plates', '_blank')" class="header-btn"><i data-lucide="car" style="width:14px;height:14px;"></i> Plates</a>
+            <a href="javascript:window.open('http://'+window.location.hostname+':8090/faces', '_blank')" class="header-btn"><i data-lucide="users" style="width:14px;height:14px;"></i> Faces</a>
+            <button class="header-btn" onclick="toggleTheme()"><i data-lucide="moon" id="theme-icon" style="width:14px;height:14px;"></i></button>
+            <button class="header-btn" onclick="addCamera()"><i data-lucide="plus" style="width:14px;height:14px;"></i> Add Camera</button>
+        </div>
+    </div>
+
+    <!-- Defaults bar (pre-fills new cameras) -->
+    <div class="config-bar">
+        <span class="bar-label">Defaults for new cameras:</span>
+        <div class="cfg-group"><label>API Base</label><input type="text" id="cfgApiBase" value="https://api.groq.com/openai/v1" style="min-width:200px;"></div>
+        <div class="cfg-group"><label>API Key</label><input type="text" id="cfgApiKey" placeholder="sk-..." autocomplete="off" style="min-width:140px;"></div>
+        <div class="cfg-group"><label>Model</label><input type="text" id="cfgModel" value="" placeholder="model name" style="min-width:160px;"></div>
+        <div class="cfg-group"><label>Interval</label><input type="number" id="cfgFrameInterval" value="30" min="1" max="3600" style="width:60px;"></div>
+    </div>
+
+    <div class="grid-container" id="cameraGrid"></div>
+
+    <script>
+    let cameras = [];
+    let cameraCounter = 0;
+    const PROMPTS = [
+        { label: 'Argus Law Enforcement Agent (Best)', value: 'You are Argus, a law enforcement surveillance AI. Describe the scene focusing strictly on: 1. Number of people 2. Physical descriptions and clothing colors 3. Vehicles (make, color, license plate if visible) 4. Any weapons, violence, or highly suspicious activity. Be factual, concise, and do not hallucinate.' },
+        { label: 'Scene Description', value: 'Describe what you see in this image in one sentence.' },
+        { label: 'Object Detection', value: 'List all objects you can see in this image, separated by commas.' },
+        { label: 'Activity Recognition', value: "Describe the person's activity and what they are doing." },
+        { label: 'Safety Monitoring', value: "Are there any safety hazards visible? Answer with 'ALERT: description' or 'SAFE'." },
+        { label: 'OCR / Text Reading', value: 'Read and transcribe any text visible in the image.' },
+        { label: 'Yes/No Question', value: 'Answer with Yes or No only: Is there a person visible?' },
+    ];
+
+    // Theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') document.body.classList.add('light-theme');
+    document.getElementById('themeToggle').addEventListener('click', () => {
+        document.body.classList.toggle('light-theme');
+        const isLight = document.body.classList.contains('light-theme');
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        document.getElementById('themeText').textContent = isLight ? 'Light' : 'Dark';
+        lucide.createIcons();
+    });
+
+    function genSessionId() { return 'multi-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
+
+    function getDefaults() {
+        const d = {
+            apiBase: document.getElementById('cfgApiBase').value.trim(),
+            apiKey: document.getElementById('cfgApiKey').value.trim(),
+            model: document.getElementById('cfgModel').value.trim(),
+            frameInterval: parseInt(document.getElementById('cfgFrameInterval').value) || 30,
+        };
+        saveState();
+        return d;
+    }
+
+    // Attach listeners to global defaults so they save automatically
+    document.querySelectorAll('.config-bar input').forEach(el => el.addEventListener('change', saveState));
+
+    function saveState() {
+        const state = {
+            defaults: {
+                apiBase: document.getElementById('cfgApiBase').value.trim(),
+                apiKey: document.getElementById('cfgApiKey').value.trim(),
+                model: document.getElementById('cfgModel').value.trim(),
+                frameInterval: document.getElementById('cfgFrameInterval').value,
+            },
+            cams: cameras.map(c => ({
+                url: c.url,
+                apiBase: c.apiBase,
+                apiKey: c.apiKey,
+                model: c.model,
+                prompt: c.prompt,
+                frameInterval: c.frameInterval,
+                apiOpen: c.apiOpen,
+                modelsList: c.modelsList,
+            }))
+        };
+        localStorage.setItem('multiCamState', JSON.stringify(state));
+    }
+
+    function loadState() {
+        try {
+            const data = localStorage.getItem('multiCamState');
+            if (data) {
+                const state = JSON.parse(data);
+                if (state.defaults) {
+                    if (state.defaults.apiBase) document.getElementById('cfgApiBase').value = state.defaults.apiBase;
+                    if (state.defaults.apiKey) document.getElementById('cfgApiKey').value = state.defaults.apiKey;
+                    if (state.defaults.model) document.getElementById('cfgModel').value = state.defaults.model;
+                    if (state.defaults.frameInterval) document.getElementById('cfgFrameInterval').value = state.defaults.frameInterval;
+                }
+                if (state.cams && state.cams.length > 0) {
+                    state.cams.forEach(sc => {
+                        cameraCounter++;
+                        cameras.push({
+                            id: cameraCounter, url: sc.url || '', sessionId: genSessionId(),
+                            ws: null, pc: null, running: false, lastText: '', metrics: null,
+                            prompt: sc.prompt || PROMPTS[0].value,
+                            apiBase: sc.apiBase || '', apiKey: sc.apiKey || '', model: sc.model || '',
+                            frameInterval: sc.frameInterval || 30, apiOpen: !!sc.apiOpen,
+                            modelsList: sc.modelsList || [],
+                        });
+                    });
+                    renderGrid();
+                    return;
+                }
+            }
+        } catch (e) { console.error('Failed to load state', e); }
+        
+        // Fallback if no saved cameras
+        addCamera();
+    }
+
+    // Auto-save on blur for text inputs
+    document.getElementById('cameraGrid').addEventListener('focusout', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+            cameras.forEach(c => syncCamInputs(c));
+        }
+    });
+
+    // Initialize
+    loadState();
+
+    function addCamera(url = '') {
+        cameraCounter++;
+        const d = getDefaults();
+        const cam = {
+            id: cameraCounter, url, sessionId: genSessionId(),
+            ws: null, pc: null, running: false, lastText: '', metrics: null,
+            prompt: PROMPTS[0].value,
+            apiBase: d.apiBase, apiKey: d.apiKey, model: d.model,
+            frameInterval: d.frameInterval, apiOpen: false,
+            modelsList: [],
+        };
+        cameras.push(cam);
+        renderGrid();
+        return cam;
+    }
+
+    async function removeCamera(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam) return;
+        if (cam.running) await stopStream(id);
+        if (cam.ws) { cam.ws.close(); cam.ws = null; }
+        cameras = cameras.filter(c => c.id !== id);
+        saveState();
+        renderGrid();
+    }
+
+    function toggleApiPanel(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam) return;
+        cam.apiOpen = !cam.apiOpen;
+        // Read current input values before re-render
+        syncCamInputs(cam);
+        renderGrid();
+    }
+
+    /** Read input values back into cam object (before re-render wipes the DOM) */
+    function syncCamInputs(cam) {
+        const u = document.getElementById('cam-url-' + cam.id);
+        const ab = document.getElementById('cam-apibase-' + cam.id);
+        const ak = document.getElementById('cam-apikey-' + cam.id);
+        const m = document.getElementById('cam-model-' + cam.id);
+        const p = document.getElementById('cam-prompt-' + cam.id);
+        const fi = document.getElementById('cam-interval-' + cam.id);
+        if (u) cam.url = u.value;
+        if (ab) cam.apiBase = ab.value;
+        if (ak) cam.apiKey = ak.value;
+        if (m) cam.model = m.value;  // works for both input and select
+        if (p) cam.prompt = p.value;
+        if (fi) cam.frameInterval = parseInt(fi.value) || 30;
+        
+        saveState();
+    }
+
+    async function fetchModelsForCam(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam) return;
+        syncCamInputs(cam);
+        if (!cam.apiBase) { setStatus(id, 'Set API Base first', 'err'); return; }
+
+        const btn = document.getElementById('cam-refresh-' + id);
+        if (btn) btn.classList.add('spinning');
+        setStatus(id, 'Fetching models…', '');
+
+        try {
+            const params = new URLSearchParams({ api_base: cam.apiBase });
+            if (cam.apiKey) params.set('api_key', cam.apiKey);
+            const resp = await fetch('/models?' + params.toString());
+            const data = await resp.json();
+            const models = data.models || [];
+            cam.modelsList = models.map(m => m.id);
+            if (cam.modelsList.length > 0 && !cam.model) cam.model = cam.modelsList[0];
+            setStatus(id, `Found ${cam.modelsList.length} model(s)`, 'ok');
+            renderGrid();
+        } catch (err) {
+            setStatus(id, 'Failed to fetch models: ' + err.message, 'err');
+        } finally {
+            if (btn) btn.classList.remove('spinning');
+        }
+    }
+
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function escapeAttr(s) { return s.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    function metricsHtml(m) {
+        return `<div class="metric">Latency: <span class="metric-val">${Math.round(m.last_latency_ms)}ms</span></div>
+                <div class="metric">Avg: <span class="metric-val">${Math.round(m.avg_latency_ms)}ms</span></div>
+                <div class="metric">Count: <span class="metric-val">${m.total_inferences}</span></div>`;
+    }
+
+    function renderGrid() {
+        // Save inputs before wiping DOM
+        cameras.forEach(c => syncCamInputs(c));
+
+        const grid = document.getElementById('cameraGrid');
+        grid.innerHTML = '';
+
+        cameras.forEach(cam => {
+            const card = document.createElement('div');
+            card.className = 'cam-card' + (cam.running ? ' streaming' : '');
+            card.id = 'cam-card-' + cam.id;
+            const dis = cam.running ? 'disabled' : '';
+            card.innerHTML = `
+                <div class="cam-card-header">
+                    <div class="cam-label"><div class="dot"></div><span>Camera ${cam.id}</span></div>
+                    <div class="cam-actions">
+                        <button title="Remove" class="danger" onclick="removeCamera(${cam.id})"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
+                    </div>
+                </div>
+                <div class="cam-api-toggle" onclick="toggleApiPanel(${cam.id})">
+                    <span class="arrow ${cam.apiOpen ? 'open' : ''}">▶</span>
+                    API Config
+                    <span style="font-weight:400;color:var(--text-muted);margin-left:4px;">— ${escapeHtml(cam.model || 'no model')} @ ${escapeHtml(cam.apiBase ? new URL(cam.apiBase).hostname : '?')}</span>
+                </div>
+                <div class="cam-api-section ${cam.apiOpen ? 'open' : ''}">
+                    <div class="api-row"><label>API Base</label><input type="text" id="cam-apibase-${cam.id}" value="${escapeAttr(cam.apiBase)}" ${dis}></div>
+                    <div class="api-row"><label>API Key</label><input type="text" id="cam-apikey-${cam.id}" value="${escapeAttr(cam.apiKey)}" placeholder="sk-..." autocomplete="off" ${dis}></div>
+                    <div class="api-row">
+                        <label>Model</label>
+                        ${cam.modelsList.length > 0
+                            ? `<select id="cam-model-${cam.id}" ${dis}>${cam.modelsList.map(mid => `<option value="${escapeAttr(mid)}" ${cam.model === mid ? 'selected' : ''}>${mid}</option>`).join('')}</select>`
+                            : `<input type="text" id="cam-model-${cam.id}" value="${escapeAttr(cam.model)}" placeholder="Click refresh →" ${dis}>`
+                        }
+                        <button class="refresh-btn" id="cam-refresh-${cam.id}" onclick="event.stopPropagation();fetchModelsForCam(${cam.id})" title="Fetch models from API" ${dis}>
+                            <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+                        </button>
+                    </div>
+                    <div class="api-row"><label>Interval</label><input type="number" id="cam-interval-${cam.id}" value="${cam.frameInterval}" min="1" max="3600" style="width:70px;" ${dis}></div>
+                </div>
+                <div class="cam-input-row">
+                    <input type="text" id="cam-url-${cam.id}" value="${escapeAttr(cam.url)}"
+                           placeholder="Enter 'webcam' or rtsp://..." ${dis}>
+                    <button class="btn-start ${cam.running ? 'running' : ''}" onclick="toggleStream(${cam.id})">
+                        ${cam.running ? '■ Stop' : '▶ Start'}
+                    </button>
+                </div>
+                <div class="cam-prompt-row">
+                    <input list="prompts-list" id="cam-prompt-${cam.id}" value="${escapeAttr(cam.prompt)}" 
+                           placeholder="Type a custom prompt or choose from list..." 
+                           onchange="updateCamPrompt(${cam.id}, this.value)" style="flex:1; background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-primary); padding:6px 8px; border-radius:6px; font-size:12px; outline:none;" ${dis}>
+                    <datalist id="prompts-list">
+                        ${PROMPTS.map(p => `<option value="${escapeAttr(p.value)}">${p.label}</option>`).join('')}
+                    </datalist>
+                </div>
+                <div class="cam-video-wrap" id="cam-vidwrap-${cam.id}">
+                    <video id="cam-video-${cam.id}" autoplay playsinline muted></video>
+                    ${!cam.running ? '<div class="no-feed">No video feed</div>' : ''}
+                </div>
+                <div class="cam-status" id="cam-status-${cam.id}"></div>
+                <div class="cam-vlm" id="cam-vlm-${cam.id}">
+                    ${cam.lastText ? `<div class="vlm-text">${escapeHtml(cam.lastText)}</div>` : '<div class="vlm-placeholder">Waiting for analysis…</div>'}
+                </div>
+                <div class="cam-metrics" id="cam-metrics-${cam.id}">${cam.metrics ? metricsHtml(cam.metrics) : ''}</div>
+                <div class="pipeline-container" id="pipeline-${cam.id}">
+                    <div class="node-card" id="node-vlm-${cam.id}">
+                        <div class="node-header"><span>VLM Agent</span><i data-lucide="eye" class="node-icon"></i></div>
+                        <div class="node-data" id="data-vlm-${cam.id}">Waiting...</div>
+                    </div>
+                    <div class="node-card" id="node-yolo-${cam.id}">
+                        <div class="node-header">
+                            <i data-lucide="scan-line"></i> YOLO/LPR (Roboflow)
+                            <div class="node-status" id="stat-yolo-${cam.id}"></div>
+                        </div>
+                        <div class="node-data" id="data-yolo-${cam.id}">Waiting...</div>
+                    </div>
+                    <div class="node-card" id="node-face-${cam.id}">
+                        <div class="node-header">
+                            <i data-lucide="user-check"></i> Face ID (Local/OpenCV)
+                            <div class="node-status" id="stat-face-${cam.id}"></div>
+                        </div>
+                        <div class="node-data" id="data-face-${cam.id}">Waiting...</div>
+                    </div>
+                    <div class="node-card" id="node-threat-${cam.id}">
+                        <div class="node-header">
+                            <i data-lucide="alert-triangle"></i> Threat (Gemini)
+                            <div class="node-status" id="stat-threat-${cam.id}"></div>
+                        </div>
+                        <div class="node-data" id="data-threat-${cam.id}">Waiting...</div>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        const addCard = document.createElement('div');
+        addCard.className = 'add-card';
+        addCard.onclick = () => addCamera();
+        addCard.innerHTML = '<i data-lucide="plus-circle"></i><span>Add Camera</span>';
+        grid.appendChild(addCard);
+        lucide.createIcons();
+
+        // Re-attach video streams for any running cameras, since innerHTML wipe destroys <video> srcObject references
+        cameras.forEach(c => {
+            if (c.running && c.pc) {
+                reattachVideo(c);
+            }
+        });
+    }
+
+    function updateCamPrompt(id, prompt) { const c = cameras.find(c => c.id === id); if (c) { c.prompt = prompt; saveState(); } }
+
+    async function toggleStream(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam || cam.connecting) return;
+        cam.connecting = true;
+        
+        // Prevent accidental double clicks from visually sticking the button
+        const btn = document.querySelector(`#cam-card-${id} .btn-start`);
+        if (btn) btn.disabled = true;
+
+        try {
+            cam.running ? await stopStream(id) : await startStream(id);
+        } finally {
+            cam.connecting = false;
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function startStream(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam) return;
+        syncCamInputs(cam);
+
+        if (!cam.url) { setStatus(id, 'Please enter a stream URL or "webcam"', 'err'); return; }
+        if (!cam.model) { setStatus(id, 'Please set a model name in API Config', 'err'); return; }
+
+        const isWebcam = cam.url.trim().toLowerCase() === 'webcam';
+
+        setStatus(id, 'Connecting WebSocket…', '');
+        await connectCamWs(cam);
+
+        if (cam.ws && cam.ws.readyState === WebSocket.OPEN) {
+            cam.ws.send(JSON.stringify({ type: 'update_model', model: cam.model, api_base: cam.apiBase, api_key: cam.apiKey || 'EMPTY' }));
+            cam.ws.send(JSON.stringify({ type: 'update_prompt', prompt: cam.prompt, max_tokens: 512 }));
+            cam.ws.send(JSON.stringify({ type: 'update_processing', process_every: cam.frameInterval }));
+        }
+
+        // Set up WebRTC to receive video
+        setStatus(id, 'Setting up video…', '');
+        try {
+            cam.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+
+            if (isWebcam) {
+                cam.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                cam.localStream.getTracks().forEach(track => cam.pc.addTrack(track, cam.localStream));
+                const videoEl = document.getElementById('cam-video-' + cam.id);
+                if (videoEl) {
+                    videoEl.srcObject = cam.localStream;
+                    videoEl.play().catch(e => console.warn('autoplay blocked', e));
+                    const wrap = document.getElementById('cam-vidwrap-' + cam.id);
+                    if (wrap) { const nf = wrap.querySelector('.no-feed'); if (nf) nf.remove(); }
+                }
+            } else {
+                cam.pc.addTransceiver('video', { direction: 'recvonly' });
+            }
+
+            cam.pc.ontrack = (event) => {
+                if (isWebcam) return; // We already show the local feed for webcam
+                const videoEl = document.getElementById('cam-video-' + cam.id);
+                if (videoEl && event.track.kind === 'video') {
+                    videoEl.srcObject = event.streams[0];
+                    videoEl.play().catch(e => console.warn('autoplay blocked', e));
+                    // Remove no-feed overlay
+                    const wrap = document.getElementById('cam-vidwrap-' + cam.id);
+                    if (wrap) { const nf = wrap.querySelector('.no-feed'); if (nf) nf.remove(); }
+                }
+            };
+
+            cam.pc.oniceconnectionstatechange = () => {
+                const s = cam.pc?.iceConnectionState;
+                if (s === 'disconnected' || s === 'failed' || s === 'closed') {
+                    setStatus(cam.id, 'Video disconnected', 'err');
+                }
+            };
+
+            const offer = await cam.pc.createOffer();
+            await cam.pc.setLocalDescription(offer);
+
+            // Wait for ICE gathering
+            await new Promise(resolve => {
+                if (cam.pc.iceGatheringState === 'complete') { resolve(); return; }
+                const check = () => { if (cam.pc.iceGatheringState === 'complete') { cam.pc.removeEventListener('icegatheringstatechange', check); resolve(); } };
+                cam.pc.addEventListener('icegatheringstatechange', check);
+                setTimeout(resolve, 5000);
+            });
+
+            // Ensure we are in the correct state to apply an answer
+            if (cam.pc.signalingState !== "have-local-offer") {
+                throw new Error("WebRTC connection aborted or interrupted.");
+            }
+
+            const resp = await fetch('/offer', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    sdp: cam.pc.localDescription.sdp,
+                    type: cam.pc.localDescription.type,
+                    rtsp_url: isWebcam ? "" : cam.url,
+                    session_id: cam.sessionId,
+                }),
+            });
+            if (!resp.ok) { const e = await resp.json(); throw new Error(e.error || 'WebRTC offer failed'); }
+            const answer = await resp.json();
+            
+            // Re-verify state after fetch
+            if (cam.pc.signalingState === "have-local-offer") {
+                await cam.pc.setRemoteDescription(new RTCSessionDescription(answer));
+                cam.running = true;
+                setStatus(id, 'Streaming', 'ok');
+                renderGrid();
+            } else {
+                throw new Error("WebRTC state changed while fetching answer.");
+            }
+        } catch (err) {
+            console.error('startStream error:', err);
+            setStatus(id, '✖ ' + err.message, 'err');
+            if (cam.pc) { cam.pc.close(); cam.pc = null; }
+        }
+    }
+
+    /** After renderGrid rebuilds DOM, the video element loses its srcObject. Re-attach it. */
+    function reattachVideo(cam) {
+        if (!cam.pc) return;
+        const receivers = cam.pc.getReceivers();
+        const videoReceiver = receivers.find(r => r.track && r.track.kind === 'video');
+        if (videoReceiver) {
+            const videoEl = document.getElementById('cam-video-' + cam.id);
+            if (videoEl) {
+                const stream = new MediaStream([videoReceiver.track]);
+                videoEl.srcObject = stream;
+                videoEl.play().catch(() => {});
+            }
+        }
+    }
+
+    async function stopStream(id) {
+        const cam = cameras.find(c => c.id === id);
+        if (!cam) return;
+        // Close WebRTC peer connection
+        if (cam.pc) { cam.pc.close(); cam.pc = null; }
+        // Clear video
+        const videoEl = document.getElementById('cam-video-' + cam.id);
+        if (videoEl) videoEl.srcObject = null;
+        if (cam.localStream) {
+            cam.localStream.getTracks().forEach(t => t.stop());
+            cam.localStream = null;
+        }
+        try { await fetch('/api/rtsp/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: cam.sessionId }) }); } catch(e) {}
+        cam.running = false;
+        cam.sessionId = genSessionId();
+        if (cam.ws) { cam.ws.close(); cam.ws = null; }
+        setStatus(id, 'Stopped', '');
+        renderGrid();
+    }
+
+    function connectCamWs(cam) {
+        return new Promise(resolve => {
+            if (cam.ws && cam.ws.readyState === WebSocket.OPEN) { resolve(); return; }
+            const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            cam.ws = new WebSocket(`${proto}//${location.host}/ws?session_id=${encodeURIComponent(cam.sessionId)}`);
+            cam.ws.onopen = () => { console.log(`[Cam ${cam.id}] WS connected`); resolve(); };
+            cam.ws.onmessage = evt => {
+                try {
+                    const data = JSON.parse(evt.data);
+                    if (data.type === 'vlm_response') {
+                        cam.lastText = data.text || '';
+                        cam.metrics = data.metrics || null;
+                        updateCamOutput(cam);
+                    }
+                } catch(e) {}
+            };
+            cam.ws.onclose = () => { cam.ws = null; if (cam.running) setTimeout(() => connectCamWs(cam), 2000); };
+            cam.ws.onerror = () => resolve();
+            setTimeout(resolve, 3000);
+        });
+    }
+
+    function updateCamOutput(cam) {
+        const v = document.getElementById('cam-vlm-' + cam.id);
+        const m = document.getElementById('cam-metrics-' + cam.id);
+        if (v) {
+            // Only update text content when it actually changes to avoid jitter
+            const textEl = v.querySelector('.vlm-text');
+            if (cam.lastText) {
+                if (textEl) {
+                    if (textEl.textContent !== cam.lastText) textEl.textContent = cam.lastText;
+                } else {
+                    v.innerHTML = `<div class="vlm-text">${escapeHtml(cam.lastText)}</div>`;
+                }
+            } else {
+                if (!v.querySelector('.vlm-placeholder')) {
+                    v.innerHTML = '<div class="vlm-placeholder">Waiting for analysis…</div>';
+                }
+            }
+        }
+        if (m && cam.metrics) {
+            m.innerHTML = metricsHtml(cam.metrics);
+            if (cam.metrics.agent_state) {
+                const s = cam.metrics.agent_state;
+                const setNode = (name, text, threat) => {
+                    const el = document.getElementById(`node-${name}-${cam.id}`);
+                    const dataEl = document.getElementById(`data-${name}-${cam.id}`);
+                    if (el && dataEl) {
+                        dataEl.textContent = text || 'No data';
+                        el.classList.add('active');
+                        setTimeout(() => el.classList.remove('active'), 800);
+                        if (threat) el.classList.add('threat');
+                        else el.classList.remove('threat');
+                    }
+                };
+                
+                setNode('vlm', s.vlm_description, false);
+                setNode('yolo', s.yolo_data ? `Objects: ${s.yolo_data.count}\nPlates: ${s.yolo_data.plates ? s.yolo_data.plates.join(', ') : '0'}` : 'waiting...', false);
+                
+                // Show toast if plate is detected
+                if (s.yolo_data && s.yolo_data.plates && s.yolo_data.plates.length > 0) {
+                    showPlateToast(s.yolo_data.plates[0]);
+                }
+
+                setNode('face', s.face_data ? `Faces: ${s.face_data.count}\nMatches: ${s.face_data.matches ? s.face_data.matches.map(m => m.name).join(', ') : '0'}` : 'waiting...', false);
+                setNode('threat', `Level: ${s.threat_level || 'none'}\nViolence: ${s.violence_score || 0}\nMob: ${s.mob_score || 0}`, s.threat_level === 'critical' || s.threat_level === 'high');
+            }
+        }
+    }
+
+    let toastTimeout;
+    function showPlateToast(plateText) {
+        const toast = document.getElementById('plate-toast');
+        const textEl = document.getElementById('toast-plate-text');
+        
+        // Don't show again if it's the exact same plate currently shown
+        if (toast.classList.contains('show') && textEl.textContent === plateText) return;
+        
+        textEl.textContent = plateText;
+        toast.classList.add('show');
+        
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 5000);
+    }
+
+    function setStatus(id, msg, type) {
+        const el = document.getElementById('cam-status-' + id);
+        if (el) { el.textContent = msg; el.className = 'cam-status' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : ''); }
+    }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-06-14T14:26:43",
+  "timestamp_unix": 1781427403,
+  "cam_id": "multi-1781427270063-hf9v1j",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 3600,
+  "face_size": "close-up",
+  "bbox": [
+    423,
+    102,
+    594,
+    273
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781427270063-hf9v1j_Unknown_1781427403_full.jpg",
+  "face_crop_path": "multi-1781427270063-hf9v1j_Unknown_1781427403_face.jpg",
+  "evidence_hash": "22c6d76c29a0ed04"
+}

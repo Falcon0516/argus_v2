@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-06-14T15:43:00",
+  "timestamp_unix": 1781431980,
+  "cam_id": "multi-1781431668791-18vy15",
+  "face_name": "Unknown",
+  "confidence": 0.0,
+  "frame_no": 7000,
+  "face_size": "close-up",
+  "face_description": "The person in the image appears to be a young man with tan skin, short dark hair and a blue collared shirt. He seems to be looking directly at the camera with a neutral expression.",
+  "bbox": [
+    303,
+    126,
+    501,
+    324
+  ],
+  "frame_dimensions": [
+    640,
+    480
+  ],
+  "full_frame_path": "multi-1781431668791-18vy15_Unknown_1781431980_full.jpg",
+  "face_crop_path": "multi-1781431668791-18vy15_Unknown_1781431980_face.jpg",
+  "evidence_hash": "f3e60d3de7b4c5e4"
+}

@@ -1,0 +1,40 @@
+paths:
+  models_root: ./models              # folder that contains the 18 model project directories
+  registry: ./config/models.yaml
+  events_log: ./logs/events.jsonl
+
+vlm:
+  # ARGUS talks to the SAME OpenAI-compatible backend that live-vlm-webui uses (NOT the WebUI's :8090 port):
+  #   Ollama     http://localhost:11434/v1
+  #   vLLM       http://localhost:8000/v1
+  #   SGLang     http://localhost:30000/v1
+  #   NVIDIA API https://integrate.api.nvidia.com/v1   (set the key in the env var below)
+  # Use "auto" for base_url and/or model to detect a local backend / pick a vision model
+  # (same idea as live-vlm-webui's startup auto-detection).
+  base_url: auto
+  model: auto
+  api_key_env: VLM_API_KEY           # env var holding the key; leave unset for local servers
+  timeout_s: 30
+  max_tokens: 512                    # reasoning VLMs (e.g. Cosmos-Reason) spend tokens on <think>; keep this generous
+  temperature: 0.0
+  image_max_side: 768                # downscale before sending - the router needs context, not detail
+  jpeg_quality: 80
+  retries: 1
+  extra_body: {}                     # merged into the request body for backend-specific options
+
+orchestrator:
+  max_loaded_models: 3               # hard cap on simultaneously loaded agent instances (GPU/RAM)
+  max_models_per_frame: 3            # router rule: at most 3 models per scene
+  router_interval_s: 5.0             # periodic re-route per camera
+  min_route_gap_s: 1.5               # floor between routes even when the scene changes
+  scene_change_threshold: 0.18       # 0..1 mean abs diff on a thumbnail; above this -> re-route early
+  drop_after_misses: 2               # a model must be missing from N consecutive routes before unload
+  agent_stride: 2                    # run active agents on every Nth frame
+  agent_timeout_s: 5.0
+  idle_ttl_s: 90                     # unload agents nobody has used for this long
+  event_cooldown_s: 10               # de-duplicate identical (camera, model, label) alerts
+
+cameras:
+  - id: cam-01
+    source: 0                        # webcam index, video file path, or rtsp:// URL
+    fallback_models: []              # used only when the VLM is unreachable, e.g. [Crowd_Density_Estimator]
